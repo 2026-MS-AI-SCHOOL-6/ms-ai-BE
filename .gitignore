@@ -1,0 +1,37 @@
+# 의존성
+node_modules/
+
+# 시크릿 / 자격 증명 (.env.sample은 올림)
+.env
+.env.*
+*.env
+!.env.sample
+local.settings.json
+*credential*.json
+*.pem
+*.key
+
+# 사용자 사진 (docs/ 아래만 허용)
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[wW][eE][bB][pP]
+*.[hH][eE][iI][cC]
+!/docs/**
+/uploads/
+
+# 빌드 / 테스트 산출물
+dist/
+coverage/
+
+# 로그
+*.log
+logs/
+
+# 에디터 / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
+.claude/settings.local.json

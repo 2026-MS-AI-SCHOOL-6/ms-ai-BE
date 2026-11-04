@@ -1,0 +1,78 @@
+openapi: 3.0.3
+info:
+  title: ms-ai-BE API (스텁)
+  version: 0.1.0
+  description: |
+    헤어스타일 합성 서비스 백엔드 스텁.
+    FE에서 받은 사진을 메모리에만 두고 추론 서버(ML)로 넘긴 뒤, ML이 표시를 찍어 돌려준 사진을 그대로 응답한다.
+paths:
+  /api/health:
+    get:
+      summary: 헬스체크 (FE → BE, BE → ML)
+      description: 응답이 오면 BE는 정상이다. ml 값은 BE가 추론 서버의 /health를 호출한 결과다.
+      responses:
+        '200':
+          description: BE 정상 (ML 상태는 ml 값으로 확인)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  backend:
+                    type: string
+                    example: ok
+                  ml:
+                    type: string
+                    enum: [ok, down]
+                    example: ok
+  /api/upload:
+    post:
+      summary: 사진 업로드 → 표시가 찍힌 사진 받기
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: 사진 파일 (최대 10MB)
+      responses:
+        '200':
+          description: 추론 서버가 가운데에 "ML passed" 도장을 찍어 돌려준 사진
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: 이미지가 아니거나 읽을 수 없는 파일
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 10MB 초과
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          description: 추론 서버에 연결할 수 없거나 추론 서버 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  # TODO(큐잉): 작업 등록·상태 조회·결과 API(/api/jobs ...)는 아직 없음. src/server.js 의 TODO(큐잉) 참고.
+  #   구현할 때 여기에도 추가한다.
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          example: 추론 서버에 연결할 수 없습니다.
