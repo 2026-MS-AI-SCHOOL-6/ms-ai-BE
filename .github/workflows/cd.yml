@@ -1,0 +1,38 @@
+# BE 배포: main push(또는 수동 실행) → VM 러너가 빌드 → 컨테이너 교체 → 헬스체크
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # 값만 바꿨을 때 수동으로 다시 배포
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'   # 다른 브랜치를 수동 실행해도 배포되지 않게
+    runs-on: [self-hosted, vi-be]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 배포
+        env:
+          BE_ENV: ${{ secrets.BE_ENV }}
+        run: |
+          : "${BE_ENV:?레포 Secrets에 BE_ENV를 먼저 등록하세요}"
+          # 서버용 값은 이미지가 아니라 VM의 env 파일로
+          umask 077 && printf '%s\n' "$BE_ENV" > /opt/vi/be.env
+          docker build -t vi-be .
+          docker rm -f vi-be 2>/dev/null || true
+          docker run -d --name vi-be --restart unless-stopped --env-file /opt/vi/be.env -p 3000:3000 vi-be
+          docker image prune -f
+
+      - name: 헬스체크
+        run: |
+          for i in $(seq 1 15); do
+            curl -fs http://localhost:3000/api/health && exit 0
+            sleep 1
+          done
+          docker logs vi-be
+          exit 1
