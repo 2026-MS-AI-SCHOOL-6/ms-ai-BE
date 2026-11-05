@@ -5,6 +5,9 @@ import multer from 'multer';
 import swaggerUi from 'swagger-ui-express';
 import YAML from 'yaml';
 
+import catalogRoutes from './routes/catalogRoutes.js';
+import imageRoutes from './routes/imageRoutes.js';
+
 const PORT = Number(process.env.PORT ?? 3000);
 const ML_URL = process.env.ML_URL ?? 'http://127.0.0.1:8000';
 const MAX_MB = 10;
@@ -83,3 +86,7 @@ app.use((err, _req, res, _next) => {
 app.listen(PORT, () => {
   console.log(`BE http://localhost:${PORT}  Swagger: /docs  ML: ${ML_URL}`);
 });
+
+// 라우터 연결 (예: /api 주소 아래로 장착)
+app.use('/api', catalogRoutes);
+app.use('/api', imageRoutes);
