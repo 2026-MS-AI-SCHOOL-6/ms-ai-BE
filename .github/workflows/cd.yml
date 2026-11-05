@@ -1,9 +1,9 @@
-# BE 배포: main push(또는 수동 실행) → VM 러너가 빌드 → 컨테이너 교체 → 헬스체크
+# BE 배포: master push(또는 수동 실행) → VM 러너가 빌드 → 컨테이너 교체 → 헬스체크
 name: CD
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:   # 값만 바꿨을 때 수동으로 다시 배포
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'   # 다른 브랜치를 수동 실행해도 배포되지 않게
+    if: github.ref == 'refs/heads/master'   # 다른 브랜치를 수동 실행해도 배포되지 않게
     runs-on: [self-hosted, vi-be]
     steps:
       - uses: actions/checkout@v7

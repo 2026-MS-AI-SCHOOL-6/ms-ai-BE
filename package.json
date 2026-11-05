@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "node --watch --env-file-if-exists=local.env src/server.js",
-    "start": "node --env-file-if-exists=.env src/server.js"
+    "start": "node src/server.js"
   },
   "dependencies": {
     "express": "^5.1.0",
