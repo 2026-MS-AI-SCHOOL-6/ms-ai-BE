@@ -35,3 +35,9 @@ logs/
 Thumbs.db
 [Dd]esktop.ini
 .claude/settings.local.json
+
+
+# 네이버 헤어 트렌드 관련 데이터 및 키 파일 제외
+naver-hair-trends/naver_key.txt
+naver-hair-trends/trend_data/
+naver-hair-trends/*.json
