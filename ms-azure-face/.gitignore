@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+*.env
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+*.bmp
