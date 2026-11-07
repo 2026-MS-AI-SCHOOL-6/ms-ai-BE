@@ -20,22 +20,28 @@ const sqlConfig = {
 };
 
 // 연결 풀 생성 및 내보내기
-let poolPromise;
+// (수정 이유) 아래 오류 리스너를 달기 위해 풀을 먼저 변수로 만든다.
+const pool = new sql.ConnectionPool(sqlConfig);
 
-try {
-    poolPromise = new sql.ConnectionPool(sqlConfig)
-        .connect()
-        .then(pool => {
-            console.log("Connected to Azure SQL Database successfully.");
-            return pool;
-        })
-        .catch(err => {
-            console.error("Database Connection Failed! Bad Config: ", err);
-            throw err;
-        });
-} catch (err) {
-    throw new Error(`Azure SQL 설정 중 오류가 발생했습니다: ${err.message}`);
-}
+// (수정 이유) mssql은 실행 중 연결 오류를 풀의 error 이벤트로 알리고, 받는 곳이 없으면 서버 전체가 꺼진다.
+// 끊긴 연결은 풀이 버리고 다음 요청 때 새로 연결하므로, 서버를 끄지 않고 로그만 남긴다.
+pool.on("error", (err) => {
+    console.error("Azure SQL 연결 오류:", err.message);
+});
+
+// (수정 이유) 체이닝은 그대로 두고, .catch에서 다시 던진 실패는 server.js가 받아서 서버를 시작하지 않는다.
+// 원래는 다시 던진 오류를 받는 곳이 없어 처리되지 않은 오류로 서버가 꺼졌고,
+// 감싸던 try/catch는 promise 오류를 잡지 못해 아무 역할도 하지 않아서 삭제했다.
+const poolPromise = pool
+    .connect()
+    .then(pool => {
+        console.log("Connected to Azure SQL Database successfully.");
+        return pool;
+    })
+    .catch(err => {
+        console.error("Database Connection Failed! Bad Config: ", err);
+        throw err;
+    });
 
 // 기존 컨테이너 이름을 SQL 테이블 이름 상수나 매핑 객체로 관리
 export const TABLES = {
