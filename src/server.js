@@ -7,6 +7,8 @@ import YAML from 'yaml';
 
 import catalogRoutes from './routes/catalogRoutes.js';
 import imageRoutes from './routes/imageRoutes.js';
+// (수정 이유) DB 연결 결과를 받아서, 연결된 뒤에 서버를 열기 위해 가져온다 (맨 아래 참고)
+import { poolPromise } from './config/db.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const ML_URL = process.env.ML_URL ?? 'http://127.0.0.1:8000';
@@ -61,6 +63,12 @@ app.post('/api/upload', upload.single('image'), async (req, res) => {
   res.send(Buffer.from(await mlRes.arrayBuffer()));
 });
 
+// 라우터 연결 (예: /api 주소 아래로 장착)
+// (수정 이유) 원래 맨 아래에 있던 두 줄. Express는 등록된 순서대로 요청을 처리하고, 오류 처리기는 자기보다 위에 있는
+// 라우트의 오류만 받는다. 아래 오류 처리기보다 뒤에 있으면 이 라우터의 오류가 HTML 500으로 나가서 위로 옮겼다.
+app.use('/api', catalogRoutes);
+app.use('/api', imageRoutes);
+
 // TODO(큐잉): 아직 구현하지 않음. 동시 접속 100명 목표에 맞춰 나중에 추가한다.
 //   추론 서버가 1대라 요청을 대기열에 넣고 한 건씩 처리하며, FE 로딩 화면에 순번과 예상 대기 시간을 보여준다.
 //   구현하면 위의 /api/upload(바로 처리해서 바로 응답)를 아래 방식으로 바꾼다.
@@ -83,10 +91,16 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: '서버 오류' });
 });
 
+// (수정 이유) DB 연결을 기다린 뒤에 포트를 연다. 원래는 포트를 먼저 열어서, DB 연결이 늦게 실패하면 배포 헬스체크가
+// 먼저 통과(초록색)한 뒤 서버가 꺼졌다. 연결에 실패하면 이유를 출력하고 서버를 시작하지 않고 종료하며,
+// 종료되면 Docker가 재시작하면서 다시 연결한다.
+try {
+  await poolPromise;
+} catch (err) {
+  console.error('DB 연결에 실패해서 서버를 시작하지 않습니다:', err.message);
+  process.exit(1);
+}
+
 app.listen(PORT, () => {
   console.log(`BE http://localhost:${PORT}  Swagger: /docs  ML: ${ML_URL}`);
 });
-
-// 라우터 연결 (예: /api 주소 아래로 장착)
-app.use('/api', catalogRoutes);
-app.use('/api', imageRoutes);
