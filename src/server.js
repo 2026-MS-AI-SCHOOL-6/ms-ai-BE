@@ -7,6 +7,7 @@ import YAML from 'yaml';
 
 import catalogRoutes from './routes/catalogRoutes.js';
 import imageRoutes from './routes/imageRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const ML_URL = process.env.ML_URL ?? 'http://127.0.0.1:8000';
@@ -90,3 +91,4 @@ app.listen(PORT, () => {
 // 라우터 연결 (예: /api 주소 아래로 장착)
 app.use('/api', catalogRoutes);
 app.use('/api', imageRoutes);
+app.use('/api/auth', authRoutes);

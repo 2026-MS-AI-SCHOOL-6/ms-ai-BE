@@ -213,7 +213,103 @@ paths:
                     type: string
                     example: 헤어스타일 변환 처리 중 서버 내부 오류가 발생했습니다.
 
+  /api/auth/login:
+    post:
+      summary: 회원가입 및 로그인
+      description: Firebase 로그인 후 받은 ID 토큰으로 호출합니다. Users 테이블에 없으면 가입(201), 이미 있으면 로그인(200)으로 처리합니다.
+      tags:
+        - Auth
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 기존 회원 로그인 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isNewUser:
+                    type: boolean
+                    example: false
+                  user:
+                    type: object
+                    properties:
+                      userId:
+                        type: string
+                        example: abc123FirebaseUid
+                      id:
+                        type: string
+                        example: abc123FirebaseUid
+                      email:
+                        type: string
+                        example: user@example.com
+                      name:
+                        type: string
+                        example: 홍길동
+                      provider:
+                        type: string
+                        example: google
+                      providerId:
+                        type: string
+                        example: '108234567890123456789'
+                      createdAt:
+                        type: string
+                        example: '2026-11-07T04:50:00.000Z'
+                      updatedAt:
+                        type: string
+                        example: '2026-11-07T05:10:00.000Z'
+        '201':
+          description: 신규 회원 가입 성공 (응답 형식은 200과 같으며 isNewUser 값만 true)
+        '401':
+          description: 토큰이 없거나 유효하지 않음 (만료 포함)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 서버 내부 오류 (DB 연결 실패 등)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/me:
+    get:
+      summary: 내 정보 조회
+      description: Firebase ID 토큰의 사용자 정보로 Users 테이블에서 내 정보를 조회합니다.
+      tags:
+        - Auth
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: 조회 성공 (응답의 user 형식은 로그인 응답과 같음)
+        '401':
+          description: 토큰이 없거나 유효하지 않음 (만료 포함)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 아직 가입 전 (먼저 /api/auth/login 호출)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 서버 내부 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Firebase ID Token
   schemas:
     Error:
       type: object

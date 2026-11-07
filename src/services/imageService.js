@@ -1,4 +1,4 @@
-JavaScript
+// JavaScript
 import axios from 'axios';
 import FormData from 'form-data';
 import { uploadUserImageToBlob, uploadResultImageToBlob } from './azureBlobService.js';
