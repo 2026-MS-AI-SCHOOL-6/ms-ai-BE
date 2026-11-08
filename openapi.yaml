@@ -109,6 +109,57 @@ paths:
                     type: array
                     items:
                       type: object
+  /api/trend:
+    get:
+      summary: 인기 헤어스타일 트렌드 TOP 10 조회
+      description: 네이버 트렌드 데이터와 Azure SQL 마스터 데이터를 매칭하여 상위 10개의 인기 헤어스타일 기본 정보를 조회합니다.
+      tags:
+        - Catalog
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          description: 헤어스타일 고유 ID
+                          example: 1
+                        name:
+                          type: string
+                          description: 헤어스타일 명
+                          example: "레이어드 컷"
+                        styleCategory:
+                          type: string
+                          description: 스타일 카테고리
+                          example: "컷"
+                        previewImage:
+                          type: string
+                          description: 미리보기 이미지 URL 경로
+                          example: "/images/layered-cut.jpg"
+        '500':
+          description: 서버 오류 (데이터 파일 유실 또는 DB 연결 실패)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+                    example: "Internal Server Error"
 
   /api/hairport/transform:
     post:
@@ -141,7 +192,7 @@ paths:
                   description: 기장 옵션 (예 - short, medium, long)
                 style:
                   type: string
-                  description: 스타일 옵션 (예 - perm, cut, straight)
+                  description: 스타일 옵션 (예 - layered)
                 color:
                   type: string
                   description: 헤어 컬러 옵션 (예 - brown, black, ash)
