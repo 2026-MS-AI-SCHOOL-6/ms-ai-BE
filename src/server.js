@@ -7,6 +7,7 @@ import YAML from 'yaml';
 
 import catalogRoutes from './routes/catalogRoutes.js';
 import imageRoutes from './routes/imageRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 // (수정 이유) DB 연결 결과를 받아서, 연결된 뒤에 서버를 열기 위해 가져온다 (맨 아래 참고)
 import { poolPromise } from './config/db.js';
 
@@ -68,6 +69,7 @@ app.post('/api/upload', upload.single('image'), async (req, res) => {
 // 라우트의 오류만 받는다. 아래 오류 처리기보다 뒤에 있으면 이 라우터의 오류가 HTML 500으로 나가서 위로 옮겼다.
 app.use('/api', catalogRoutes);
 app.use('/api', imageRoutes);
+app.use('/api/auth', authRoutes);
 
 // TODO(큐잉): 아직 구현하지 않음. 동시 접속 100명 목표에 맞춰 나중에 추가한다.
 //   추론 서버가 1대라 요청을 대기열에 넣고 한 건씩 처리하며, FE 로딩 화면에 순번과 예상 대기 시간을 보여준다.
