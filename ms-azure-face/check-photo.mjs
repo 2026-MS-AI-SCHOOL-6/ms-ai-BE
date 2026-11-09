@@ -25,7 +25,14 @@ if (!photoPath || extra.length > 0) {
     const result = await requireSingleFace(image);
     console.log(JSON.stringify(result, null, 2));
   } catch (error) {
-    if (error instanceof FacePhotoError) {
+    if (error instanceof FacePhotoError && error.headwearDetected === 1) {
+      console.error(JSON.stringify({
+        code: error.code,
+        status: error.status,
+        error: error.message,
+        headwearDetected: error.headwearDetected,
+      }, null, 2));
+    } else if (error instanceof FacePhotoError) {
       const azure = error.azureStatus ? ` (Azure HTTP ${error.azureStatus})` : '';
       console.error(`${error.code}${azure}: ${error.message}`);
     } else {

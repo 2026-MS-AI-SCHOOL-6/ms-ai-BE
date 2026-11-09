@@ -1,6 +1,6 @@
 # Azure Face 사진 검사
 
-헤어 합성 요청에 올라온 사진에서 얼굴이 한 개 감지되는지 검사합니다. 통과하면 얼굴 수와 위치를 반환합니다. Azure Face Detect v1.2를 사용하고, 요청에서 `returnFaceId=false`를 지정합니다. 이 모듈은 사진과 검사 결과를 파일이나 DB에 저장하지 않습니다. [Microsoft Detect API](https://learn.microsoft.com/en-us/rest/api/face/face-detection-operations/detect?view=rest-face-v1.2)
+헤어 합성 요청에 올라온 사진에서 얼굴이 한 개 감지되는지와 모자 등 머리 착용물이 있는지 검사합니다. 통과하면 얼굴 수와 위치를 반환합니다. Azure Face Detect v1.2를 사용하고, 요청에서 `detection_01`, `returnFaceAttributes=accessories`, `returnFaceId=false`를 지정합니다. `headwear` 신뢰도가 0.80 이상이면 재촬영을 안내합니다. 이 모듈은 사진과 검사 결과를 파일이나 DB에 저장하지 않습니다. [Microsoft Detect API](https://learn.microsoft.com/en-us/rest/api/face/face-detection-operations/detect?view=rest-face-v1.2)
 
 ## 로컬에서 실제 Azure 호출
 
@@ -19,9 +19,12 @@ node --env-file-if-exists=.env check-photo.mjs 'C:\사진\test.jpg'
 ```json
 {
   "faceCount": 1,
+  "headwearDetected": 0,
   "faceRectangle": {"left": 120, "top": 80, "width": 230, "height": 230}
 }
 ```
+
+`headwearDetected`는 정수입니다. `0`은 재촬영 기준 이상의 머리 착용물이 감지되지 않아 사진 검사를 통과했다는 뜻입니다. 감지된 경우에는 HTTP 422 응답에 `headwearDetected: 1`과 재촬영 메시지가 포함됩니다. 얼굴이 없거나 서비스가 실패한 경우에는 이 필드를 생략합니다.
 
 | 결과 | 코드 | HTTP |
 | --- | --- | --- |
@@ -29,6 +32,7 @@ node --env-file-if-exists=.env check-photo.mjs 'C:\사진\test.jpg'
 | 사진이 6MB 초과 | `IMAGE_TOO_LARGE` | 413 |
 | JPG·PNG 외의 형식 | `UNSUPPORTED_IMAGE_FORMAT` | 415 |
 | 얼굴 0개 또는 2개 이상 | `NO_FACE` 또는 `MULTIPLE_FACES` | 422 |
+| 머리 착용물 감지 | `HEADWEAR_DETECTED` | 422 |
 | 설정 누락 또는 Azure 호출량 제한 | `FACE_NOT_CONFIGURED` 또는 `FACE_BUSY` | 503 |
 | Azure 호출·응답 오류 또는 타임아웃 | `FACE_UNAVAILABLE`, `FACE_INVALID_RESPONSE`, `FACE_TIMEOUT` | 502 또는 504 |
 
@@ -46,7 +50,7 @@ CLI에서 `Azure HTTP 401`이나 `403`이 표시되면 해당 Face 리소스의 
 import { FacePhotoError, requireSingleFace } from './services/azureFaceService.mjs';
 ```
 
-기존 업로드 핸들러 내부에 추가합니다.
+기존 업로드 핸들러 내부에 추가합니다. 사진 검사 성공 응답에서 감지값이 필요하면 `requireSingleFace`의 반환 객체에서 `headwearDetected`를 읽습니다.
 
 ```js
 try {
@@ -56,8 +60,10 @@ try {
   if (error.status >= 500) {
     console.warn('Azure Face 검사 실패', { code: error.code, azureStatus: error.azureStatus });
   }
-  return res.status(error.status).json({ code: error.code, error: error.message });
+  const body = { code: error.code, error: error.message };
+  if (error.headwearDetected === 1) body.headwearDetected = error.headwearDetected;
+  return res.status(error.status).json(body);
 }
 ```
 
-`/api/hairport/transform`의 오류 응답 형식을 유지하려면 위 JSON에 `success: false`도 넣습니다. 얼굴이 한 개면 기존 합성 흐름이 계속되고, 검사 실패면 ML이나 Blob Storage로 전달하기 전에 응답합니다. 업로드 화면에도 **JPG·PNG, 최대 6MB**를 표시하고, 백엔드의 Multer 제한을 서비스에서 내보내는 `MAX_PHOTO_BYTES`로 맞추면 큰 파일을 메모리에 올리기 전에 거절할 수 있습니다.
+`/api/hairport/transform`의 오류 응답 형식을 유지하려면 위 JSON에 `success: false`도 넣습니다. 얼굴 한 개와 머리 착용물 검사를 통과하면 기존 합성 흐름이 계속되고, 검사 실패면 ML이나 Blob Storage로 전달하기 전에 응답합니다. 업로드 화면에도 **JPG·PNG, 최대 6MB**를 표시하고, 백엔드의 Multer 제한을 서비스에서 내보내는 `MAX_PHOTO_BYTES`로 맞추면 큰 파일을 메모리에 올리기 전에 거절할 수 있습니다.

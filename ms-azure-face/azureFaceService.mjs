@@ -2,6 +2,7 @@ export const MAX_PHOTO_BYTES = 6_000_000;
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const JPEG_SIGNATURE = Buffer.from([0xff, 0xd8, 0xff]);
+const HEADWEAR_MIN_CONFIDENCE = 0.8;
 const RECTANGLE_FIELDS = ['left', 'top', 'width', 'height'];
 
 export class FacePhotoError extends Error {
@@ -24,7 +25,8 @@ function faceConfig() {
   }
 
   const url = new URL('/face/v1.2/detect', base);
-  url.searchParams.set('detectionModel', 'detection_03');
+  url.searchParams.set('detectionModel', 'detection_01');
+  url.searchParams.set('returnFaceAttributes', 'accessories');
   url.searchParams.set('returnFaceId', 'false');
   return { url, key };
 }
@@ -101,6 +103,17 @@ export async function requireSingleFace(image) {
       rectangle.width <= 0 || rectangle.height <= 0) {
     throw new FacePhotoError('FACE_INVALID_RESPONSE', 502, '얼굴 위치를 확인할 수 없습니다.');
   }
+  const accessories = faces[0].faceAttributes?.accessories;
+  if (!Array.isArray(accessories)) {
+    throw new FacePhotoError('FACE_INVALID_RESPONSE', 502, '머리 착용물 검사 결과를 확인할 수 없습니다.');
+  }
+  if (accessories.some(item => typeof item?.type === 'string' && item.type.toLowerCase() === 'headwear' &&
+      Number.isFinite(item.confidence) && item.confidence >= HEADWEAR_MIN_CONFIDENCE)) {
+    const error = new FacePhotoError('HEADWEAR_DETECTED', 422, '모자를 벗고 다시 찍어 주세요.');
+    error.headwearDetected = 1;
+    throw error;
+  }
+
   const { left, top, width, height } = rectangle;
-  return { faceCount: 1, faceRectangle: { left, top, width, height } };
+  return { faceCount: 1, headwearDetected: 0, faceRectangle: { left, top, width, height } };
 }
