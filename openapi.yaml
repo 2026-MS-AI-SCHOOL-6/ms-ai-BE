@@ -498,6 +498,125 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /api/jobs:
+    post:
+      summary: 사진 변환 작업 등록 (대기열에 넣기)
+      description: 사진을 대기열에 등록하고 바로 202와 jobId를 돌려줍니다. 합성은 워커가 대기열 순서대로 처리하며, 결과는 GET /api/jobs/{id} 로 확인합니다. 로그인 토큰은 선택이며, 토큰이 있으면 회원 작업으로 등록되어 완료 시 히스토리에 저장됩니다.
+      tags:
+        - Jobs
+      security:
+        - {}
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image, styleId, colorId]
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: 사진 파일 (최대 10MB)
+                styleId:
+                  type: string
+                  description: 선택한 헤어스타일 ID
+                  example: '1'
+                colorId:
+                  type: string
+                  description: 선택한 헤어컬러 ID
+                  example: '1'
+      responses:
+        '202':
+          description: 대기열 등록 완료
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobId:
+                    type: string
+                    example: 3f2b8c1e-9d4a-4c7e-8a61-5b0e2f9d7a10
+                  status:
+                    type: string
+                    example: queued
+                  position:
+                    type: integer
+                    description: 내 앞 대기 수 + 1
+                    example: 3
+                  etaSeconds:
+                    type: integer
+                    description: 예상 대기 시간(초)
+                    example: 90
+        '400':
+          description: 필수 값 누락, 이미지가 아니거나 합성에 적합하지 않은 사진
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 토큰을 보냈지만 유효하지 않음 (만료 포함)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          description: 10MB 초과
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 대기열이 가득 찼거나 등록에 실패함 (잠시 후 다시 시도)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/jobs/{id}:
+    get:
+      summary: 변환 작업 상태 조회
+      description: 작업 상태를 돌려줍니다. FE 대기 화면이 몇 초마다 호출합니다. 로그인 토큰으로 등록한 작업은 같은 계정의 토큰으로만 조회할 수 있고, 비회원 작업은 jobId를 아는 사람만 조회할 수 있습니다.
+      tags:
+        - Jobs
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: 작업 ID (jobId)
+          example: 3f2b8c1e-9d4a-4c7e-8a61-5b0e2f9d7a10
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobStatus'
+        '401':
+          description: 회원 작업인데 토큰이 없거나 유효하지 않음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 작업이 없거나 내 작업이 아님
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 서버 내부 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -534,8 +653,8 @@ components:
           type: object
           properties:
             id:
-              type: integer
-              example: 1
+              type: string
+              example: '1'
             name:
               type: string
               example: 레이어드 컷
@@ -543,11 +662,38 @@ components:
           type: object
           properties:
             id:
-              type: integer
-              example: 1
+              type: string
+              example: '1'
             name:
               type: string
               example: 브라운
             hexCode:
               type: string
               example: '#5C4033'
+
+    JobStatus:
+      type: object
+      properties:
+        jobId:
+          type: string
+          example: 3f2b8c1e-9d4a-4c7e-8a61-5b0e2f9d7a10
+        status:
+          type: string
+          enum: [queued, processing, done, failed]
+          example: queued
+        position:
+          type: integer
+          description: 대기 순번 (status 가 queued 일 때만)
+          example: 3
+        etaSeconds:
+          type: integer
+          description: 예상 대기 시간(초) (status 가 queued 일 때만)
+          example: 90
+        resultImageUrl:
+          type: string
+          description: 결과 이미지 URL (status 가 done 일 때만)
+          example: https://<storage>.blob.core.windows.net/result-images/3f2b8c1e.png
+        errorMessage:
+          type: string
+          description: 실패 사유 (status 가 failed 일 때만)
+          example: 합성 중 오류가 발생했습니다.
