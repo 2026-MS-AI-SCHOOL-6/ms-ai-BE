@@ -1,5 +1,41 @@
 import { processHairTransform } from '../services/imageService.js';
+import { requireSingleFace, FacePhotoError } from '../services/azureFaceService.js';
 
+
+// Azure face 
+export async function validateFaceMiddleware(req, res, next) {
+  try {
+    const file = req.file;
+
+    if (!file || !file.mimetype.startsWith('image/')) {
+      return res.status(400).json({ 
+        success: false, 
+        code: 'IMAGE_REQUIRED', 
+        error: '유효한 이미지 파일이 필요합니다.' 
+      });
+    }
+
+    // Azure Face API 검증 실행 (1명인지, 모자 썼는지)
+    await requireSingleFace(file.buffer);
+    
+    // 검증을 무사히 통과하면 다음 컨트롤러로 넘어감
+    next();
+  } catch (error) {
+    if (error instanceof FacePhotoError) {
+      return res.status(error.status).json({
+        success: false,
+        code: error.code,
+        error: error.message,
+        ...(error.headwearDetected !== undefined && { headwearDetected: error.headwearDetected }),
+      });
+    }
+    
+    return res.status(500).json({ 
+      success: false, 
+      error: '얼굴 검증 처리 중 오류가 발생했습니다.' 
+    });
+  }
+}
 
 // AI 헤어스타일 변환 파이프라인 처리 (업로드 -> ML 통신 -> 결과 저장)
 
