@@ -461,6 +461,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+    delete:
+      summary: 내 변환 히스토리 한 건 삭제
+      description: 히스토리 id로 한 건을 삭제합니다. 해당 기록에 달린 피드백도 함께 삭제됩니다(DB 연쇄 삭제). 다른 사람의 기록이거나 없는 id면 404를 반환합니다.
+      tags:
+        - History
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          description: 히스토리 고유 ID
+          example: hist_test_001
+      responses:
+        '204':
+          description: 삭제 성공 (응답 본문 없음)
+        '401':
+          description: 토큰이 없거나 유효하지 않음 (만료 포함)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 히스토리가 없거나 내 기록이 아님
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 서버 내부 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
 components:
   securitySchemes:
     bearerAuth:

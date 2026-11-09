@@ -1,4 +1,4 @@
-import { listHistory, getHistoryById } from '../services/historyService.js';
+import { listHistory, getHistoryById, deleteHistory } from '../services/historyService.js';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
@@ -37,5 +37,20 @@ export async function detail(req, res) {
   } catch (err) {
     console.error('히스토리 상세 조회 오류:', err);
     return res.status(500).json({ error: '히스토리를 불러오지 못했습니다.' });
+  }
+}
+
+// DELETE /api/history/:id
+export async function remove(req, res) {
+  try {
+    const userId = req.firebaseUser.uid;
+    const deleted = await deleteHistory(userId, req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ error: '히스토리를 찾을 수 없습니다.' });
+    }
+    return res.status(204).end();
+  } catch (err) {
+    console.error('히스토리 삭제 오류:', err);
+    return res.status(500).json({ error: '히스토리를 삭제하지 못했습니다.' });
   }
 }
