@@ -20,3 +20,28 @@ export async function saveUserImageToDB(userImageData) {
     throw error;
   }
 }
+
+export async function saveStyleHistoryToDB(styleHistoryData) {
+  try {
+    const pool = await poolPromise; 
+
+    await pool.request()
+      .input('id', sql.VarChar, styleHistoryData.id)
+      .input('userId', sql.VarChar, styleHistoryData.userId)
+      .input('userImageId', sql.VarChar, styleHistoryData.userImageId)
+      .input('styleId', sql.VarChar, styleHistoryData.styleId)
+      .input('colorId', sql.VarChar, styleHistoryData.colorId)
+      .input('resultImageUrl', sql.VarChar, styleHistoryData.resultImageUrl)
+      .input('status', sql.VarChar, styleHistoryData.status)
+      .input('createdAt', sql.DateTime, new Date(styleHistoryData.createdAt))
+      .query(`
+        INSERT INTO ${TABLES.STYLE_HISTORY} (Id, UserId, UserImageId, StyleId, ColorId, ResultImageUrl, Status, CreatedAt)
+        VALUES (@id, @userId, @userImageId, @styleId, @colorId, @resultImageUrl, @status, @createdAt)
+      `);
+      
+    console.log('StyleHistory 테이블 저장 완료!');
+  } catch (error) {
+    console.error('StyleHistory 저장 실패:', error);
+    throw error;
+  }
+}
