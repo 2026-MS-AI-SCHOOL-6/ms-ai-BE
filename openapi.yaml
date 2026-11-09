@@ -173,7 +173,6 @@ paths:
               type: object
               required:
                 - image
-                - userId
                 - length
                 - style
                 - color
@@ -186,7 +185,7 @@ paths:
                   description: 업로드할 유저 원본 이미지 파일 (jpg, png 등)
                 userId:
                   type: string
-                  description: 회원 고유 ID 또는 비회원 임시 게스트 UUID (예 - guest_12345)
+                  description: 회원 고유 ID 또는 비회원은 공백 
                 length:
                   type: string
                   description: 기장 옵션 (예 - short, medium, long)
@@ -195,7 +194,7 @@ paths:
                   description: 스타일 옵션 (예 - layered)
                 color:
                   type: string
-                  description: 헤어 컬러 옵션 (예 - brown, black, ash)
+                  description: 헤어 컬러 옵션 (예 - '#1A1A1A')
                 styleId:
                   type: string
                   description: 선택한 스타일의 고유 ID 

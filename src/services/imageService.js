@@ -1,76 +1,98 @@
 import axios from 'axios';
 import FormData from 'form-data';
+import sizeOf from 'image-size'; 
 import { uploadUserImageToBlob, uploadResultImageToBlob } from './azureBlobService.js';
-import { saveUserImageToDB } from './dbService.js'; 
+import { saveUserImageToDB, saveStyleHistoryToDB } from './dbService.js';
 
 export async function processHairTransform(file, body) {
-  const { userId, length, style, color, styleId, colorId } = body;
+  try {
+    const { userId, length, style, color, styleId, colorId } = body;
 
-  console.log('서비스 레이어: 요청 데이터 수신 완료:', { userId, length, style, color });
+    console.log('서비스 레이어: 요청 데이터 수신 완료:', { userId, length, style, color });
 
-  // 1. Azure Blob Storage [user-images]에 원본 업로드 (비공개 안전 보관)
-  const userImageUrl = await uploadUserImageToBlob(file);
-  console.log('원본 이미지 비공개 스토리지 업로드 완료:', userImageUrl);
+    let userImageId = null;
 
-  const userImageId = `img_${Date.now()}`;
-  const userImageData = {
-    id: userImageId,
-    userId: userId,
-    imageUrl: userImageUrl,
-    createdAt: new Date().toISOString(),
-  };
+    if (userId) {
+      const userImageUrl = await uploadUserImageToBlob(file);
+      console.log('원본 이미지 비공개 스토리지 업로드 완료:', userImageUrl);
 
-  // UserImage 테이블 insert
-  await saveUserImageToDB(userImageData);
-  console.log('UserImage 테이블 저장 데이터 구성 완료:', userImageData);
+      userImageId = `img_${Date.now()}`;
+      const userImageData = {
+        id: userImageId,
+        userId: userId,
+        imageUrl: userImageUrl,
+        createdAt: new Date().toISOString(),
+      };
 
-  // 2. 파이썬 ML 추론 서버로 파일 직접 포워딩 (FormData 활용)
-  const mlBaseUrl = process.env.ML_URL || 'http://localhost:8000';
-  const mlServerUrl = `${mlBaseUrl}/v1/infer`;
+      await saveUserImageToDB(userImageData);
+      console.log('UserImage 테이블 저장 데이터 구성 완료:', userImageData);
+    } else {
+      console.log('⚠️ 비회원 요청: Blob Storage 업로드 및 DB 저장을 건너뜁니다.');
+    }
+
+    const mlBaseUrl = process.env.ML_URL || 'http://localhost:8000';
+    const mlServerUrl = `${mlBaseUrl}/v1/infer`;
+      
+    const formData = new FormData();
+    formData.append('image', file.buffer, {
+      filename: file.originalname || 'upload.jpg',
+      contentType: file.mimetype,
+    });
+    formData.append('length', length);
+    formData.append('style', style);
+    formData.append('color', color);
+
+    console.log('ML 서버로 이미지 및 옵션 직접 전송');
     
-  const formData = new FormData();
-  formData.append('image', file.buffer, {
-    filename: file.originalname || 'upload.jpg',
-    contentType: file.mimetype,
-  });
-  formData.append('length', length);
-  formData.append('style', style);
-  formData.append('color', color);
+    const mlResponse = await axios.post(mlServerUrl, formData, {
+      headers: {
+        ...formData.getHeaders(),
+      },
+      timeout: 60000,
+      responseType: 'arraybuffer',
+    });
 
-  console.log('ML 서버로 이미지 및 옵션 직접 전송');
-  
-  const mlResponse = await axios.post(mlServerUrl, formData, {
-    headers: {
-      ...formData.getHeaders(),
-    },
-    timeout: 60000,
-    responseType: 'arraybuffer',
-  });
+    console.log('ML 서버 결과 이미지 버퍼 수신 완료');
 
-  console.log('ML 서버 결과 이미지 버퍼 수신 완료');
+    const resultImageBuffer = Buffer.from(mlResponse.data);
 
-//   //파이썬 서버가 돌려준 결과 이미지 버퍼를 결과 스토리지에 업로드
-//   const resultImageBuffer = Buffer.from(mlResponse.data);
-//   const resultImageUrl = await uploadResultImageToBlob(resultImageBuffer, 'image/png');
-  
-//   console.log('🔗 [5단계] 변환된 결과 이미지 업로드 완료:', resultImageUrl);
+    // 💡 2. 결과 이미지 해상도 추출
+    const dimensions = sizeOf(resultImageBuffer);
+    console.log(`📊 변환된 결과 이미지 해상도: ${dimensions.width}x${dimensions.height}`);
 
-//   // 4. StyleHistory 데이터 구성 (아까 만들어둔 userImageId를 여기서 FK처럼 활용 가능!)
-//   const historyData = {
-//     id: `hist_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
-//     userId: userId,
-//     userImageId: userImageId, // 👈 방금 저장한 원본 이미지 식별자 연동!
-//     styleId: styleId || 'style_custom',
-//     colorId: colorId || 'color_custom',
-//     resultImageUrl: resultImageUrl,
-//     status: 'completed',
-//     createdAt: new Date().toISOString(),
-//   };
+    let resultImageUrl = null;
 
-//   console.log('StyleHistory 데이터 구성 완료:', historyData);
-  
-  // TODO: 추후 Azure SQL DB 히스토리 저장 로직 연결
-  // await saveStyleHistory(historyData);
+    if (userId) {
+      resultImageUrl = await uploadResultImageToBlob(resultImageBuffer, 'image/png');
+      console.log('🔗 [5단계] 변환된 결과 이미지 업로드 완료:', resultImageUrl);
 
-  return mlResponse;
+      const historyData = {
+        id: `hist_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+        userId: userId,
+        userImageId: userImageId, 
+        styleId: styleId || 'style_custom',
+        colorId: colorId || 'color_custom',
+        resultImageUrl: resultImageUrl,
+        status: 'completed',
+        createdAt: new Date().toISOString(),
+      };
+
+      console.log('StyleHistory 데이터 구성 완료:', historyData);
+      await saveStyleHistoryToDB(historyData);
+    } else {
+      console.log('⚠️ 비회원 요청: 결과 이미지 스토리지 업로드 및 히스토리 저장을 건너뜁니다.');
+    }
+
+    // 💡 3. 이미지 버퍼와 해상도 정보를 함께 객체로 리턴!
+    return {
+      imageBuffer: resultImageBuffer,
+      width: dimensions.width,
+      height: dimensions.height,
+      type: dimensions.type
+    };
+
+  } catch (error) {
+    console.error('❌ 헤어스타일 변환 파이프라인 중 오류 발생:', error.message);
+    throw error;
+  }
 }

@@ -48,8 +48,8 @@ export async function handleHairTransformController(req, res) {
     if (!file || !file.mimetype.startsWith('image/')) {
       return res.status(400).json({ success: false, error: '유효한 이미지 파일이 필요합니다.' });
     }
-    if (!userId || !length || !style || !color) {
-      return res.status(400).json({ success: false, error: '필수 데이터(userId, length, style, color)가 누락되었습니다.' });
+    if (!length || !style || !color) {
+      return res.status(400).json({ success: false, error: '필수 데이터(length, style, color)가 누락되었습니다.' });
     }
 
     // 서비스 계층에 비즈니스 로직 위임
