@@ -8,10 +8,12 @@
   },
   "scripts": {
     "dev": "node --watch --env-file-if-exists=local.env src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "worker": "node --env-file-if-exists=local.env src/workers/inferenceWorker.js"
   },
   "dependencies": {
     "@azure/cosmos": "^4.10.1",
+    "@azure/service-bus": "^7.10.0",
     "@azure/storage-blob": "^12.34.0",
     "axios": "^1.21.0",
     "dotenv": "^18.0.9",
