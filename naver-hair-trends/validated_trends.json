@@ -1,0 +1,99 @@
+{
+  "analysis_date": "2026-11-09",
+  "start_date": "2026-09-14",
+  "end_date": "2026-11-08",
+  "anchor": "레이어드컷",
+  "candidates": [
+    {
+      "name": "블랙핑크",
+      "previous_index": 27.97,
+      "recent_index": 29.4,
+      "growth_pct": 5.1,
+      "relative_to_anchor_pct": 98.38,
+      "trend_signal": "보합",
+      "status": "pending_review"
+    },
+    {
+      "name": "단발레이어드컷",
+      "previous_index": 83.54,
+      "recent_index": 69.2,
+      "growth_pct": -17.2,
+      "relative_to_anchor_pct": 92.07,
+      "trend_signal": "하락",
+      "status": "pending_review"
+    },
+    {
+      "name": "빈티지펌",
+      "previous_index": 11.54,
+      "recent_index": 9.83,
+      "growth_pct": -14.9,
+      "relative_to_anchor_pct": 32.88,
+      "trend_signal": "보합",
+      "status": "pending_review"
+    },
+    {
+      "name": "젤리펌",
+      "previous_index": 18.94,
+      "recent_index": 16.78,
+      "growth_pct": -11.4,
+      "relative_to_anchor_pct": 22.33,
+      "trend_signal": "보합",
+      "status": "pending_review"
+    },
+    {
+      "name": "텍스쳐컷",
+      "previous_index": 4.59,
+      "recent_index": 4.01,
+      "growth_pct": -12.6,
+      "relative_to_anchor_pct": 13.43,
+      "trend_signal": "보합",
+      "status": "pending_review"
+    },
+    {
+      "name": "부츠컷",
+      "previous_index": 7.96,
+      "recent_index": 8.55,
+      "growth_pct": 7.3,
+      "relative_to_anchor_pct": 11.34,
+      "trend_signal": "보합",
+      "status": "pending_review"
+    },
+    {
+      "name": "가일펌",
+      "previous_index": 5.65,
+      "recent_index": 5.15,
+      "growth_pct": -8.9,
+      "relative_to_anchor_pct": 6.83,
+      "trend_signal": "보합",
+      "status": "pending_review"
+    },
+    {
+      "name": "세팅펌",
+      "previous_index": 3.73,
+      "recent_index": 3.45,
+      "growth_pct": -7.3,
+      "relative_to_anchor_pct": 4.58,
+      "trend_signal": "보합",
+      "status": "pending_review"
+    },
+    {
+      "name": "디자인펌",
+      "previous_index": 0.65,
+      "recent_index": 0.59,
+      "growth_pct": -9.5,
+      "relative_to_anchor_pct": 1.98,
+      "trend_signal": "보합",
+      "status": "pending_review"
+    },
+    {
+      "name": "모브브라운",
+      "trend_signal": "데이터 부족",
+      "status": "pending_review"
+    },
+    {
+      "name": "제주커트펌",
+      "trend_signal": "데이터 부족",
+      "status": "pending_review"
+    }
+  ]
+}

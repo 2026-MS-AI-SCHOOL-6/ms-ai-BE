@@ -1,0 +1,151 @@
+[
+  {
+    "name": "빈티지펌",
+    "category": "perm",
+    "post_count": 4,
+    "distinct_blogs": 4,
+    "title_mentions": 3,
+    "priority_review": true,
+    "status": "pending_validation",
+    "example_urls": [
+      "https://blog.naver.com/badanabi57/224446243438",
+      "https://blog.naver.com/theurbanhair/224469051023",
+      "https://blog.naver.com/youngb_1126/224469992884"
+    ]
+  },
+  {
+    "name": "디자인펌",
+    "category": "perm",
+    "post_count": 3,
+    "distinct_blogs": 3,
+    "title_mentions": 3,
+    "priority_review": true,
+    "status": "pending_validation",
+    "example_urls": [
+      "https://blog.naver.com/o346324/224469816581",
+      "https://blog.naver.com/trulylife37/224468863939",
+      "https://blog.naver.com/yobora1108/224469908035"
+    ]
+  },
+  {
+    "name": "텍스쳐컷",
+    "category": "haircut",
+    "post_count": 3,
+    "distinct_blogs": 3,
+    "title_mentions": 3,
+    "priority_review": true,
+    "status": "pending_validation",
+    "example_urls": [
+      "https://blog.naver.com/dnwkdtks8282/224468398185",
+      "https://blog.naver.com/duackd8282/224468281608",
+      "https://blog.naver.com/jade_jimin/224469404597"
+    ]
+  },
+  {
+    "name": "블랙핑크",
+    "category": "color",
+    "post_count": 3,
+    "distinct_blogs": 3,
+    "title_mentions": 2,
+    "priority_review": true,
+    "status": "pending_validation",
+    "example_urls": [
+      "https://blog.naver.com/riokim/224469072398",
+      "https://blog.naver.com/rongnews/224469969105",
+      "https://blog.naver.com/scenestealogger/224469775595"
+    ]
+  },
+  {
+    "name": "단발레이어드컷",
+    "category": "haircut",
+    "post_count": 3,
+    "distinct_blogs": 3,
+    "title_mentions": 2,
+    "priority_review": true,
+    "status": "pending_validation",
+    "example_urls": [
+      "https://blog.naver.com/lloydbombdh/224469316129",
+      "https://blog.naver.com/rnfl5828/224468439853",
+      "https://blog.naver.com/theurbanhair/224469051023"
+    ]
+  },
+  {
+    "name": "젤리펌",
+    "category": "perm",
+    "post_count": 3,
+    "distinct_blogs": 3,
+    "title_mentions": 2,
+    "priority_review": true,
+    "status": "pending_validation",
+    "example_urls": [
+      "https://blog.naver.com/bbokcutie/224469397114",
+      "https://blog.naver.com/ellyluv00/224469572358",
+      "https://blog.naver.com/gobuk-gobuk/224469498280"
+    ]
+  },
+  {
+    "name": "모브브라운",
+    "category": "color",
+    "post_count": 2,
+    "distinct_blogs": 2,
+    "title_mentions": 2,
+    "priority_review": true,
+    "status": "pending_validation",
+    "example_urls": [
+      "https://blog.naver.com/dears_kkacchisan/224469964163",
+      "https://blog.naver.com/na0571/224469927056"
+    ]
+  },
+  {
+    "name": "제주커트펌",
+    "category": "perm",
+    "post_count": 2,
+    "distinct_blogs": 2,
+    "title_mentions": 2,
+    "priority_review": true,
+    "status": "pending_validation",
+    "example_urls": [
+      "https://blog.naver.com/uleeyy/224469620575",
+      "https://blog.naver.com/unun1004_/224469641754"
+    ]
+  },
+  {
+    "name": "세팅펌",
+    "category": "perm",
+    "post_count": 2,
+    "distinct_blogs": 2,
+    "title_mentions": 2,
+    "priority_review": true,
+    "status": "pending_validation",
+    "example_urls": [
+      "https://blog.naver.com/duckee22/224467647753",
+      "https://blog.naver.com/letos1998s_/224457666130"
+    ]
+  },
+  {
+    "name": "가일펌",
+    "category": "perm",
+    "post_count": 2,
+    "distinct_blogs": 2,
+    "title_mentions": 1,
+    "priority_review": true,
+    "status": "pending_validation",
+    "example_urls": [
+      "https://blog.naver.com/heebok2026/224469839640",
+      "https://blog.naver.com/ks1658/224469997451"
+    ]
+  },
+  {
+    "name": "부츠컷",
+    "category": "haircut",
+    "post_count": 2,
+    "distinct_blogs": 2,
+    "title_mentions": 1,
+    "priority_review": true,
+    "status": "pending_validation",
+    "example_urls": [
+      "https://blog.naver.com/fashion_digging/224469859032",
+      "https://blog.naver.com/fourleafclover47/224469690385"
+    ]
+  }
+]

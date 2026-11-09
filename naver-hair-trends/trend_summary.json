@@ -1,0 +1,452 @@
+[
+  {
+    "style": "레이어드컷",
+    "category": "women",
+    "previous_index": 77.177,
+    "recent_index": 73.664,
+    "growth_pct": -4.55,
+    "relative_to_anchor_pct": 100.0,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "히피펌",
+    "category": "women",
+    "previous_index": 53.765,
+    "recent_index": 51.373,
+    "growth_pct": -4.45,
+    "relative_to_anchor_pct": 69.739,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "아이비리그컷",
+    "category": "men",
+    "previous_index": 43.077,
+    "recent_index": 39.19,
+    "growth_pct": -9.02,
+    "relative_to_anchor_pct": 53.201,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "쉐도우펌",
+    "category": "men",
+    "previous_index": 37.186,
+    "recent_index": 35.79,
+    "growth_pct": -3.76,
+    "relative_to_anchor_pct": 48.585,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "허쉬컷",
+    "category": "women",
+    "previous_index": 35.896,
+    "recent_index": 32.19,
+    "growth_pct": -10.32,
+    "relative_to_anchor_pct": 43.699,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "시스루댄디컷",
+    "category": "men",
+    "previous_index": 30.58,
+    "recent_index": 29.469,
+    "growth_pct": -3.64,
+    "relative_to_anchor_pct": 40.004,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "리프컷",
+    "category": "men",
+    "previous_index": 30.808,
+    "recent_index": 29.069,
+    "growth_pct": -5.64,
+    "relative_to_anchor_pct": 39.462,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "슬릭컷",
+    "category": "women",
+    "previous_index": 26.733,
+    "recent_index": 25.471,
+    "growth_pct": -4.72,
+    "relative_to_anchor_pct": 34.578,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "다운펌",
+    "category": "men",
+    "previous_index": 24.943,
+    "recent_index": 23.946,
+    "growth_pct": -4.0,
+    "relative_to_anchor_pct": 32.507,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "댄디컷",
+    "category": "men",
+    "previous_index": 25.591,
+    "recent_index": 23.38,
+    "growth_pct": -8.64,
+    "relative_to_anchor_pct": 31.739,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "보브컷",
+    "category": "women",
+    "previous_index": 22.041,
+    "recent_index": 22.226,
+    "growth_pct": 0.84,
+    "relative_to_anchor_pct": 30.172,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "하이레이어드컷",
+    "category": "women",
+    "previous_index": 20.926,
+    "recent_index": 21.46,
+    "growth_pct": 2.55,
+    "relative_to_anchor_pct": 29.132,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "애쉬브라운",
+    "category": "color",
+    "previous_index": 23.611,
+    "recent_index": 21.27,
+    "growth_pct": -9.92,
+    "relative_to_anchor_pct": 28.875,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "가일컷",
+    "category": "men",
+    "previous_index": 21.961,
+    "recent_index": 19.627,
+    "growth_pct": -10.63,
+    "relative_to_anchor_pct": 26.644,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "레이어드펌",
+    "category": "women",
+    "previous_index": 22.224,
+    "recent_index": 19.555,
+    "growth_pct": -12.01,
+    "relative_to_anchor_pct": 26.546,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "울프컷",
+    "category": "men",
+    "previous_index": 19.66,
+    "recent_index": 18.779,
+    "growth_pct": -4.48,
+    "relative_to_anchor_pct": 25.493,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "아이롱펌",
+    "category": "men",
+    "previous_index": 17.773,
+    "recent_index": 17.282,
+    "growth_pct": -2.76,
+    "relative_to_anchor_pct": 23.461,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "애즈펌",
+    "category": "men",
+    "previous_index": 17.835,
+    "recent_index": 16.172,
+    "growth_pct": -9.32,
+    "relative_to_anchor_pct": 21.954,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "빌드펌",
+    "category": "women",
+    "previous_index": 16.091,
+    "recent_index": 14.884,
+    "growth_pct": -7.5,
+    "relative_to_anchor_pct": 20.205,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "시스루펌",
+    "category": "men",
+    "previous_index": 14.98,
+    "recent_index": 14.129,
+    "growth_pct": -5.68,
+    "relative_to_anchor_pct": 19.181,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "가르마펌",
+    "category": "men",
+    "previous_index": 13.967,
+    "recent_index": 13.943,
+    "growth_pct": -0.17,
+    "relative_to_anchor_pct": 18.928,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "태슬컷",
+    "category": "women",
+    "previous_index": 12.772,
+    "recent_index": 12.635,
+    "growth_pct": -1.07,
+    "relative_to_anchor_pct": 17.153,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "히메컷",
+    "category": "women",
+    "previous_index": 11.501,
+    "recent_index": 11.374,
+    "growth_pct": -1.11,
+    "relative_to_anchor_pct": 15.44,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "크롭컷",
+    "category": "men",
+    "previous_index": 14.26,
+    "recent_index": 10.626,
+    "growth_pct": -25.49,
+    "relative_to_anchor_pct": 14.424,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "애쉬그레이",
+    "category": "color",
+    "previous_index": 9.796,
+    "recent_index": 9.051,
+    "growth_pct": -7.61,
+    "relative_to_anchor_pct": 12.286,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "C컬펌",
+    "category": "women",
+    "previous_index": 9.1,
+    "recent_index": 7.776,
+    "growth_pct": -14.54,
+    "relative_to_anchor_pct": 10.557,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "투블럭컷",
+    "category": "men",
+    "previous_index": 8.32,
+    "recent_index": 7.3,
+    "growth_pct": -12.25,
+    "relative_to_anchor_pct": 9.91,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "물결펌",
+    "category": "women",
+    "previous_index": 7.339,
+    "recent_index": 7.28,
+    "growth_pct": -0.8,
+    "relative_to_anchor_pct": 9.882,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "허쉬펌",
+    "category": "women",
+    "previous_index": 7.624,
+    "recent_index": 6.781,
+    "growth_pct": -11.05,
+    "relative_to_anchor_pct": 9.205,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "토프브라운",
+    "category": "color",
+    "previous_index": 6.87,
+    "recent_index": 5.975,
+    "growth_pct": -13.03,
+    "relative_to_anchor_pct": 8.112,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "밀크브라운",
+    "category": "color",
+    "previous_index": 6.722,
+    "recent_index": 5.92,
+    "growth_pct": -11.94,
+    "relative_to_anchor_pct": 8.036,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "블루블랙",
+    "category": "color",
+    "previous_index": 4.8,
+    "recent_index": 5.415,
+    "growth_pct": 12.81,
+    "relative_to_anchor_pct": 7.351,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "애쉬베이지",
+    "category": "color",
+    "previous_index": 4.585,
+    "recent_index": 3.875,
+    "growth_pct": -15.49,
+    "relative_to_anchor_pct": 5.26,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "초코브라운",
+    "category": "color",
+    "previous_index": 3.671,
+    "recent_index": 3.419,
+    "growth_pct": -6.85,
+    "relative_to_anchor_pct": 4.642,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "모카브라운",
+    "category": "color",
+    "previous_index": 3.168,
+    "recent_index": 3.094,
+    "growth_pct": -2.31,
+    "relative_to_anchor_pct": 4.201,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "픽시컷",
+    "category": "women",
+    "previous_index": 3.43,
+    "recent_index": 2.836,
+    "growth_pct": -17.32,
+    "relative_to_anchor_pct": 3.85,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "카키브라운",
+    "category": "color",
+    "previous_index": 2.755,
+    "recent_index": 2.634,
+    "growth_pct": -4.39,
+    "relative_to_anchor_pct": 3.576,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "로즈브라운",
+    "category": "color",
+    "previous_index": 1.878,
+    "recent_index": 1.513,
+    "growth_pct": -19.42,
+    "relative_to_anchor_pct": 2.054,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "텍스처펌",
+    "category": "men",
+    "previous_index": 1.546,
+    "recent_index": 1.358,
+    "growth_pct": -12.15,
+    "relative_to_anchor_pct": 1.844,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "핑크브라운",
+    "category": "color",
+    "previous_index": 1.257,
+    "recent_index": 1.003,
+    "growth_pct": -20.15,
+    "relative_to_anchor_pct": 1.362,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "허그컷",
+    "category": "women",
+    "previous_index": 0.938,
+    "recent_index": 0.943,
+    "growth_pct": 0.51,
+    "relative_to_anchor_pct": 1.28,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "체리레드",
+    "category": "color",
+    "previous_index": 0.602,
+    "recent_index": 0.486,
+    "growth_pct": -19.31,
+    "relative_to_anchor_pct": 0.659,
+    "status": "ok",
+    "recent_days_observed": 28
+  },
+  {
+    "style": "밀크티베이지",
+    "category": "color",
+    "previous_index": null,
+    "recent_index": null,
+    "growth_pct": null,
+    "relative_to_anchor_pct": null,
+    "status": "insufficient_data",
+    "recent_days_observed": 16
+  },
+  {
+    "style": "베이지블론드",
+    "category": "color",
+    "previous_index": null,
+    "recent_index": null,
+    "growth_pct": null,
+    "relative_to_anchor_pct": null,
+    "status": "insufficient_data",
+    "recent_days_observed": 22
+  },
+  {
+    "style": "와인레드",
+    "category": "color",
+    "previous_index": null,
+    "recent_index": null,
+    "growth_pct": null,
+    "relative_to_anchor_pct": null,
+    "status": "insufficient_data",
+    "recent_days_observed": 6
+  }
+]
