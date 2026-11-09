@@ -68,3 +68,16 @@ export async function getHistoryById(userId, historyId) {
 
   return result.recordset[0] ? toItem(result.recordset[0]) : null;
 }
+
+// 내 히스토리 한 건 삭제. 지워졌으면 true, 없거나 남의 기록이면 false
+// (Feedback은 DB의 ON DELETE CASCADE 로 함께 삭제됨)
+export async function deleteHistory(userId, historyId) {
+  const pool = await poolPromise;
+  const result = await pool
+    .request()
+    .input('userId', sql.VarChar(50), userId)
+    .input('id', sql.VarChar(50), historyId)
+    .query('DELETE FROM StyleHistory WHERE userId = @userId AND id = @id');
+
+  return result.rowsAffected[0] > 0;
+}
