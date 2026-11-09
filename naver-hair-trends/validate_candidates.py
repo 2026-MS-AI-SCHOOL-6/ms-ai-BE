@@ -5,15 +5,28 @@ import requests
 from pathlib import Path
 from datetime import date, timedelta
 
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# .env 파일 로드
 BASE_DIR = Path(__file__).parent
 
-# API 키 읽기
-with open(BASE_DIR / "naver_key.txt", encoding="utf-8") as f:
-    config = json.load(f)["naver_api_hub"]
+# 1. 로컬 환경 파일이 존재하면(개발 환경) local.env를 우선 로드
+local_env_path = BASE_DIR.parent / "local.env"
 
+if local_env_path.exists():
+    load_dotenv(dotenv_path=local_env_path)
+    print(">>> [개발 환경] local.env 파일을 로드했습니다.")
+else:
+    # 2. 실서버 환경: .env 파일을 찾거나, 시스템에 주입된 환경 변수 사용
+    load_dotenv() # 인자 없이 쓰면 기본 .env 파일 또는 시스템 환경 변수를 읽습니다.
+    print(">>> [실서버 환경] 표준 .env 또는 시스템 환경 변수를 사용합니다.")
+
+# 환경 변수에서 직접 가져오기
 HEADERS = {
-    "X-NCP-APIGW-API-KEY-ID": config["client_id"],
-    "X-NCP-APIGW-API-KEY": config["client_secret"],
+    "X-NCP-APIGW-API-KEY-ID": os.getenv("NAVER_CLIENT_ID"),
+    "X-NCP-APIGW-API-KEY": os.getenv("NAVER_CLIENT_SECRET")
 }
 
 # 이전 단계에서 정제한 후보 읽기
