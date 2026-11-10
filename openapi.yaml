@@ -531,20 +531,32 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              required: [image, styleId, colorId]
+              required: [image, styleId, colorId, length, style, color]
               properties:
                 image:
                   type: string
                   format: binary
-                  description: 사진 파일 (최대 10MB)
+                  description: 사진 파일 (JPG)
                 styleId:
                   type: string
-                  description: 선택한 헤어스타일 ID
-                  example: '1'
+                  description: 선택한 헤어스타일 ID (히스토리 저장용)
+                  example: style_13
                 colorId:
                   type: string
-                  description: 선택한 헤어컬러 ID
-                  example: '1'
+                  description: 선택한 헤어컬러 ID (히스토리 저장용)
+                  example: color_01
+                length:
+                  type: string
+                  description: 기장 옵션 (ML 에 전달. 예 - short, medium, long)
+                  example: medium
+                style:
+                  type: string
+                  description: 스타일 옵션 (ML 에 전달. 예 - layered)
+                  example: layered
+                color:
+                  type: string
+                  description: 헤어 컬러 옵션 (ML 에 전달. 예 - '#1A1A1A')
+                  example: '#1A1A1A'
       responses:
         '202':
           description: 대기열 등록 완료
@@ -568,7 +580,7 @@ paths:
                     description: 예상 대기 시간(초)
                     example: 90
         '400':
-          description: 필수 값 누락, 이미지가 아니거나 합성에 적합하지 않은 사진
+          description: 필수 값 누락, 존재하지 않는 스타일/컬러, 이미지가 아니거나 읽을 수 없는 사진
           content:
             application/json:
               schema:
@@ -580,13 +592,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '413':
-          description: 10MB 초과
+          description: 6MB 초과
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '415':
+          description: JPG, PNG 가 아닌 사진
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: 얼굴 검사 실패 (얼굴 없음, 여러 명, 모자 착용, 얼굴이 가장자리에 붙음). code 와 error 로 사유를 알려준다.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '503':
-          description: 대기열이 가득 찼거나 등록에 실패함 (잠시 후 다시 시도)
+          description: 대기열이 가득 찼거나 등록/얼굴 검사 서비스 이용에 실패함 (잠시 후 다시 시도)
           content:
             application/json:
               schema:
@@ -709,8 +733,8 @@ components:
           example: 90
         resultImageUrl:
           type: string
-          description: 결과 이미지 URL (status 가 done 일 때만)
-          example: https://<storage>.blob.core.windows.net/result-images/3f2b8c1e.png
+          description: 결과 이미지 임시 URL (status 가 done 일 때만, 10분간 유효. 조회할 때마다 새로 발급)
+          example: https://<storage>.blob.core.windows.net/result-images/result-1762359600000-123456789.png?sv=...
         errorMessage:
           type: string
           description: 실패 사유 (status 가 failed 일 때만)

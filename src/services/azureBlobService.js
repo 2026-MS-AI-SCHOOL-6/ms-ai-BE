@@ -74,10 +74,9 @@ function wrapError(label, error, context) {
   return new Error(`${label}: ${error.message}`);
 }
 
-export async function uploadUserImageToBlob(file) {
+export async function uploadUserImageToBlob(file, { guest = false } = {}) {
   const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-  const blobName = `user-${uniqueSuffix}.${getSafeExt(file?.mimetype, 'jpg')}`;
-  const context = { container: userContainerName, blobName };
+  const blobName = `${guest ? 'guest/' : ''}user-${uniqueSuffix}.${getSafeExt(file?.mimetype, 'jpg')}`;
 
   try {
     if (!file?.buffer?.length) throw new Error('업로드할 파일 데이터가 비어 있습니다.');
@@ -95,10 +94,9 @@ export async function uploadUserImageToBlob(file) {
   }
 }
 
-export async function uploadResultImageToBlob(imageBuffer, mimeType = 'image/png') {
+export async function uploadResultImageToBlob(imageBuffer, mimeType = 'image/png', { guest = false } = {}) {
   const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-  const blobName = `result-${uniqueSuffix}.${getSafeExt(mimeType, 'png')}`;
-  const context = { container: resultContainerName, blobName };
+  const blobName = `${guest ? 'guest/' : ''}result-${uniqueSuffix}.${getSafeExt(mimeType, 'png')}`;
 
   try {
     if (!imageBuffer?.length) throw new Error('업로드할 결과 이미지 데이터가 비어 있습니다.');
@@ -165,4 +163,25 @@ export async function toUserReadUrl(urlOrBlobName, minutes = 15) {
     permissions: BlobSASPermissions.parse('r'),
     expiresOn: new Date(Date.now() + minutes * 60 * 1000),
   });
+}
+
+// ---- 큐잉용 도우미 (읽기/삭제) ----
+export async function downloadImageFromBlob(url) {
+  const blobName = extractUserBlobName(url);
+  if (!blobName) throw new Error('허용되지 않은 Blob 주소입니다.');
+  return userContainerClient.getBlockBlobClient(blobName).downloadToBuffer();
+}
+
+export async function deleteImageFromBlob(url) {
+  try {
+    const userName = extractUserBlobName(url);
+    if (userName) {
+      await userContainerClient.getBlockBlobClient(userName).deleteIfExists();
+      return;
+    }
+    const resultName = extractResultBlobName(url);
+    if (resultName) await resultContainerClient.getBlockBlobClient(resultName).deleteIfExists();
+  } catch (err) {
+    console.error('Blob 삭제 실패(무시):', err.message);
+  }
 }

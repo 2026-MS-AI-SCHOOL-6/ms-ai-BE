@@ -1,6 +1,6 @@
 import { poolPromise, sql } from '../config/db.js';
 
-// 워커가 동시에 처리하는 건수 (ML이 동시에 받을 수 있는 건수와 맞출 것)
+// 워커가 동시에 처리하는 건수 (ML 이 동시에 받을 수 있는 건수와 맞출 것)
 const WORKER_CONCURRENCY = Number(process.env.WORKER_CONCURRENCY) || 1;
 // 아직 처리 기록이 없을 때 쓰는 기본 처리 시간(초)
 const DEFAULT_PROCESS_SECONDS = Number(process.env.DEFAULT_PROCESS_SECONDS) || 30;
@@ -23,18 +23,20 @@ export async function styleAndColorExist(styleId, colorId) {
   return row.styleCount > 0 && row.colorCount > 0;
 }
 
-export async function createJob({ id, userId, inputBlobPath, styleId, colorId }) {
+// options: ML 에 넘길 값(length / style / color 등)을 담은 객체. DB 에는 JSON 문자열로 저장한다.
+export async function createJob({ id, userId, inputImageUrl, styleId, colorId, options }) {
   const pool = await poolPromise;
   await pool
     .request()
     .input('id', sql.VarChar(50), id)
     .input('userId', sql.VarChar(50), userId ?? null)
-    .input('inputBlobPath', sql.VarChar(500), inputBlobPath)
+    .input('inputImageUrl', sql.VarChar(500), inputImageUrl)
     .input('styleId', sql.VarChar(50), styleId)
     .input('colorId', sql.VarChar(50), colorId)
+    .input('options', sql.NVarChar(sql.MAX), options ? JSON.stringify(options) : null)
     .query(`
-      INSERT INTO InferenceJob (id, userId, inputBlobPath, styleId, colorId)
-      VALUES (@id, @userId, @inputBlobPath, @styleId, @colorId)
+      INSERT INTO InferenceJob (id, userId, inputImageUrl, styleId, colorId, options)
+      VALUES (@id, @userId, @inputImageUrl, @styleId, @colorId, @options)
     `);
 }
 
@@ -49,8 +51,9 @@ export async function getJob(id) {
 
 // ---------- 상태 전이 (워커에서 사용) ----------
 
-// 처리 시작. queued/processing 일 때만 전이하고 시도 횟수를 올린다.
-// 이미 done/failed 면 null (중복 처리 방지: 호출한 쪽은 메시지만 complete 하고 끝낸다)
+// 처리 시작. 'queued' 일 때만 전이한다.
+// 이미 processing(= 한 번 시작됐다가 끊긴 작업)이거나 done/failed 면 null 을 돌려준다.
+// 재시도를 하지 않는 정책이라, 한 번 시작된 작업은 다시 시작하지 않는다.
 export async function markProcessing(id) {
   const pool = await poolPromise;
   const result = await pool
@@ -60,20 +63,21 @@ export async function markProcessing(id) {
       UPDATE InferenceJob
       SET status = 'processing', startedAt = SYSUTCDATETIME(), attempts = attempts + 1
       OUTPUT inserted.*
-      WHERE id = @id AND status IN ('queued', 'processing')
+      WHERE id = @id AND status = 'queued'
     `);
   return result.recordset[0] ?? null;
 }
 
-export async function markDone(id, outputBlobPath) {
+// resultUrl: processHairTransform 이 돌려준 결과 사진의 기본 주소 (SAS 없음)
+export async function markDone(id, resultUrl) {
   const pool = await poolPromise;
   await pool
     .request()
     .input('id', sql.VarChar(50), id)
-    .input('outputBlobPath', sql.VarChar(500), outputBlobPath)
+    .input('resultUrl', sql.VarChar(500), resultUrl)
     .query(`
       UPDATE InferenceJob
-      SET status = 'done', outputBlobPath = @outputBlobPath, finishedAt = SYSUTCDATETIME(), errorMessage = NULL
+      SET status = 'done', resultUrl = @resultUrl, finishedAt = SYSUTCDATETIME(), errorMessage = NULL
       WHERE id = @id
     `);
 }
@@ -138,7 +142,7 @@ export async function getQueueInfo(job) {
   return { position, etaSeconds: estimateEtaSeconds(position, avg) };
 }
 
-// ---------- 대기열 상한 / 정리 작업 ----------
+// ---------- 대기열 상한 ----------
 
 export async function countQueued() {
   const pool = await poolPromise;
@@ -146,43 +150,41 @@ export async function countQueued() {
   return result.recordset[0].n;
 }
 
-// 큐에 안 들어간 채 오래 남은 queued 작업 (등록 도중 서버가 죽은 경우 등)
-export async function listStaleQueued(olderThanMinutes) {
+// ---------- 정리 작업 (jobCleanup.js 에서 사용) ----------
+
+// 오래 끝나지 않은 작업을 실패로 바꾼다.
+//  - processing 인데 processingMinutes 넘게 지난 작업: 처리 도중 서버가 죽었거나 멈춘 경우
+//  - queued 인데 queuedMinutes 넘게 지난 작업: 큐에 못 들어갔거나 메시지가 사라진 경우
+//    (줄이 길어도 정상 대기가 이 시간 안에 끝나도록 충분히 크게 잡을 것)
+// 바뀐 행 수를 돌려준다.
+export async function failStaleJobs({ processingMinutes, queuedMinutes }) {
   const pool = await poolPromise;
   const result = await pool
     .request()
-    .input('m', sql.Int, olderThanMinutes)
+    .input('p', sql.Int, processingMinutes)
+    .input('q', sql.Int, queuedMinutes)
+    .input('message', sql.NVarChar(500), '처리 시간이 너무 오래 걸려 중단되었습니다. 다시 시도해 주세요.')
     .query(`
-      SELECT id FROM InferenceJob
-      WHERE status = 'queued' AND createdAt < DATEADD(MINUTE, -@m, SYSUTCDATETIME())
+      UPDATE InferenceJob
+      SET status = 'failed', errorMessage = @message, finishedAt = SYSUTCDATETIME()
+      WHERE (status = 'processing' AND startedAt < DATEADD(MINUTE, -@p, SYSUTCDATETIME()))
+         OR (status = 'queued' AND createdAt < DATEADD(MINUTE, -@q, SYSUTCDATETIME()))
     `);
-  return result.recordset.map((r) => r.id);
+  return result.rowsAffected[0];
 }
 
-// ---------- 회원 이력 연동 ----------
-
-// 회원 작업이 끝나면 UserImage / StyleHistory 에 기록한다. 비회원이면 아무것도 안 한다.
-// StyleHistory.id = jobId 라서 같은 작업이 두 번 처리돼도 중복 기록되지 않는다.
-export async function saveHistoryForJob(job, inputUrl, resultUrl) {
-  if (!job.userId) return;
+// 끝난 지 hours 시간이 지난 작업 행을 지운다 (회원/비회원 공통).
+// 회원의 히스토리(UserImage / StyleHistory)와 Blob 파일은 건드리지 않는다.
+// 바뀐 행 수를 돌려준다.
+export async function deleteExpiredJobs(hours) {
   const pool = await poolPromise;
-  const userImageId = `img_${job.id}`;
-  // 기존 이력 ID 모양(hist_<시간>_<난수 7자리>)과 같게 만든다
-  const historyId = `hist_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-  await pool
+  const result = await pool
     .request()
-    .input('id', sql.VarChar(50), historyId)
-    .input('userImageId', sql.VarChar(50), userImageId)
-    .input('userId', sql.VarChar(50), job.userId)
-    .input('styleId', sql.VarChar(50), job.styleId)
-    .input('colorId', sql.VarChar(50), job.colorId)
-    .input('inputUrl', sql.VarChar(500), inputUrl)
-    .input('resultUrl', sql.VarChar(500), resultUrl)
+    .input('h', sql.Int, hours)
     .query(`
-      IF NOT EXISTS (SELECT 1 FROM UserImage WHERE id = @userImageId)
-        INSERT INTO UserImage (id, userId, imageUrl) VALUES (@userImageId, @userId, @inputUrl);
-      IF NOT EXISTS (SELECT 1 FROM StyleHistory WHERE userImageId = @userImageId)
-        INSERT INTO StyleHistory (id, userId, userImageId, styleId, colorId, resultImageUrl, status, createdAt)
-        VALUES (@id, @userId, @userImageId, @styleId, @colorId, @resultUrl, 'completed', SYSUTCDATETIME());
+      DELETE FROM InferenceJob
+      WHERE status IN ('done', 'failed')
+        AND COALESCE(finishedAt, createdAt) < DATEADD(HOUR, -@h, SYSUTCDATETIME())
     `);
+  return result.rowsAffected[0];
 }

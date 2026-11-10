@@ -4,7 +4,10 @@ import sizeOf from 'image-size';
 import { uploadUserImageToBlob, uploadResultImageToBlob } from './azureBlobService.js';
 import { saveUserImageToDB, saveStyleHistoryToDB } from './dbService.js';
 
-export async function processHairTransform(file, body) {
+// options: 서버 코드만 넘긴다 (req.body 에서 받으면 안 됨)
+//   inputImageUrl: 큐잉에서 이미 올려 둔 원본 주소 (있으면 다시 올리지 않음)
+//   saveResult: 비회원도 결과를 Blob 에 저장 (큐잉은 결과를 주소로 내려주기 때문)
+export async function processHairTransform(file, body, { inputImageUrl = null, saveResult = false } = {}) {
   try {
     const { userId, length, style, color, styleId, colorId } = body;
 
@@ -13,7 +16,8 @@ export async function processHairTransform(file, body) {
     let userImageId = null;
 
     if (userId) {
-      const userImageUrl = await uploadUserImageToBlob(file);
+      // 전: const userImageUrl = await uploadUserImageToBlob(file);
+      const userImageUrl = inputImageUrl || await uploadUserImageToBlob(file);
       console.log('원본 이미지 비공개 스토리지 업로드 완료:', userImageUrl);
 
       userImageId = `img_${Date.now()}`;
@@ -61,6 +65,11 @@ export async function processHairTransform(file, body) {
     console.log(`📊 변환된 결과 이미지 해상도: ${dimensions.width}x${dimensions.height}`);
 
     let resultImageUrl = null;
+
+    // [추가] 로그인하지 않은 사용자도, 큐잉(saveResult=true)일 때만 결과를 Blob에 저장한다
+    if (!userId && saveResult) {
+      resultImageUrl = await uploadResultImageToBlob(resultImageBuffer, 'image/png', { guest: true });
+    }
 
     if (userId) {
       resultImageUrl = await uploadResultImageToBlob(resultImageBuffer, 'image/png');

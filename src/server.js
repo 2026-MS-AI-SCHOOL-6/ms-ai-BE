@@ -12,6 +12,9 @@ import historyRoutes from './routes/historyRoutes.js';
 import jobRoutes from './routes/jobRoutes.js';
 // (수정 이유) DB 연결 결과를 받아서, 연결된 뒤에 서버를 열기 위해 가져온다 (맨 아래 참고)
 import { poolPromise } from './config/db.js';
+// 큐잉: 같은 프로세스에서 도는 워커(대기열 처리)와 작업 정리. RUN_WORKER=true 일 때만 시작한다.
+import { startWorker, stopWorker } from './workers/inferenceWorker.js';
+import { startCleanup, stopCleanup } from './workers/jobCleanup.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const ML_URL = process.env.ML_URL ?? 'http://127.0.0.1:8000';
@@ -75,7 +78,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/history', historyRoutes);
 app.use('/api/jobs', jobRoutes);
 
-// TODO(큐잉): 아직 구현하지 않음. 동시 접속 100명 목표에 맞춰 나중에 추가한다.
+// TODO(큐잉): 아직 구현하지 않음. 동시 접속 100명 목표에 맞춰 나중에 추가한다. -> 기존 주석 남겨둠
 //   추론 서버가 1대라 요청을 대기열에 넣고 한 건씩 처리하며, FE 로딩 화면에 순번과 예상 대기 시간을 보여준다.
 //   구현하면 위의 /api/upload(바로 처리해서 바로 응답)를 아래 방식으로 바꾼다.
 //   - POST /api/jobs                사진을 대기열에 등록 → 202 { jobId, position, etaSeconds }, 가득 차면 503
@@ -107,6 +110,26 @@ try {
   process.exit(1);
 }
 
-app.listen(PORT, () => {
+// 기존 서버 시작 코드
+// app.listen(PORT, () => {
+//   console.log(`BE http://localhost:${PORT}  Swagger: /docs  ML: ${ML_URL}`);
+// });
+
+const server = app.listen(PORT, () => {
   console.log(`BE http://localhost:${PORT}  Swagger: /docs  ML: ${ML_URL}`);
+  // 큐잉: 배포 서버(와 내 로컬 테스트)에서만 워커를 돌린다. 값이 없으면 API 만 동작한다.
+  if (process.env.RUN_WORKER === 'true') {
+    startWorker();
+    startCleanup();
+  }
 });
+
+// docker rm -f / 재배포 때 오는 종료 신호를 받으면 워커를 먼저 멈추고 서버를 닫는다.
+async function shutdown() {
+  stopCleanup();
+  await stopWorker().catch((e) => console.error('워커 종료 오류:', e.message));
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 10_000).unref(); // 안 닫히면 10초 뒤 강제 종료
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
