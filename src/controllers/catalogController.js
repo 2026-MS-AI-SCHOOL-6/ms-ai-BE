@@ -4,7 +4,8 @@ import { fetchTrendTop10 } from '../services/trendService.js';
 // 헤어스타일 목록 가져오기 API 핸들러
 export async function getHairStyles(req, res) {
   try {
-    const styles = await getAllHairStyles();
+    const category = req.query.category;
+    const styles = await getAllHairStyles(category);
     return res.status(200).json({
       success: true,
       data: styles

@@ -5,24 +5,34 @@ dotenv.config();
 const connectionString = process.env.AZURE_STORAGE_CONNECTION_STRING;
 const blobServiceClient = BlobServiceClient.fromConnectionString(connectionString);
 
-// 1. 원본 이미지용 컨테이너 클라이언트
+// 환경변수의 숨은 공백/줄바꿈/따옴표 제거 + 소문자화
+const cleanContainerName = (value, fallback) =>
+  (value || fallback).replace(/["'\r\n]/g, '').trim().toLowerCase();
+
 const userContainerClient = blobServiceClient.getContainerClient(
-  process.env.AZURE_CONTAINER_USER || 'user-images'
+  cleanContainerName(process.env.AZURE_CONTAINER_USER, 'user-images')
 );
 
-// 2. 결과 이미지용 컨테이너 클라이언트
 const resultContainerClient = blobServiceClient.getContainerClient(
-  process.env.AZURE_CONTAINER_RESULT || 'result-images'
+  cleanContainerName(process.env.AZURE_CONTAINER_RESULT, 'result-images')
 );
 
-/**
- * 👤 사용자가 업로드한 원본 이미지를 저장합니다.
- */
+// mimetype 기준으로 안전한 확장자 결정 (파일명은 사용하지 않음)
+const MIME_TO_EXT = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+const getSafeExt = (mimeType, fallback = 'jpg') => MIME_TO_EXT[mimeType] || fallback;
+
 export async function uploadUserImageToBlob(file) {
   try {
     await userContainerClient.createIfNotExists();
+
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const ext = file.originalname.split('.').pop() || 'jpg';
+    const ext = getSafeExt(file.mimetype, 'jpg');
     const blobName = `user-${uniqueSuffix}.${ext}`;
 
     const blockBlobClient = userContainerClient.getBlockBlobClient(blobName);
@@ -36,24 +46,15 @@ export async function uploadUserImageToBlob(file) {
   }
 }
 
-/**
- * ✨ 머신러닝 처리를 거친 결과 이미지를 저장합니다.
- * @param {Buffer} imageBuffer - ML 서버에서 생성된 결과 이미지의 버퍼 데이터
- * @param {string} mimeType - 파일 타입 (예: 'image/png' 또는 'image/jpeg')
- * @returns {Promise<string>} 결과 이미지의 접근 URL
- */
 export async function uploadResultImageToBlob(imageBuffer, mimeType = 'image/png') {
   try {
-    // 결과 컨테이너가 없으면 생성
     await resultContainerClient.createIfNotExists();
 
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const ext = mimeType.split('/')[1] || 'png';
+    const ext = getSafeExt(mimeType, 'png');
     const blobName = `result-${uniqueSuffix}.${ext}`;
 
     const blockBlobClient = resultContainerClient.getBlockBlobClient(blobName);
-
-    // AI가 생성한 이미지 버퍼를 업로드
     await blockBlobClient.uploadData(imageBuffer, {
       blobHTTPHeaders: { blobContentType: mimeType },
     });
