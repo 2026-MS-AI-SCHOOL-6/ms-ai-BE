@@ -84,11 +84,15 @@ export async function processHairTransform(file, body) {
     }
 
     // 💡 3. 이미지 버퍼와 해상도 정보를 함께 객체로 리턴!
+    const mimeType = `image/${dimensions.type === 'jpg' ? 'jpeg' : dimensions.type}`;
+
     return {
-      imageBuffer: resultImageBuffer,
+      imageBase64: resultImageBuffer.toString('base64'),
+      mimeType,
       width: dimensions.width,
       height: dimensions.height,
-      type: dimensions.type
+      type: dimensions.type,
+      resultImageUrl, // 회원이면 Blob URL, 비회원이면 null
     };
 
   } catch (error) {
