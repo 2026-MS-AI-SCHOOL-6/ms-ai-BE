@@ -1,44 +1,37 @@
 import crypto from 'node:crypto';
-import multer from 'multer';
 import {
   createJob, getJob, markFailed, getQueueInfo, countQueued, styleAndColorExist,
 } from '../services/jobService.js';
 import { sendJobMessage } from '../services/queueService.js';
-import { uploadBuffer, getReadUrl, containers } from '../services/blobService.js';
+import {
+  uploadUserImageToBlob, deleteImageFromBlob, toResultReadUrl,
+} from '../services/azureBlobService.js';
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const MAX_QUEUE = Number(process.env.MAX_QUEUE_SIZE) || 100; // 대기열 상한 (넘으면 503)
+const MAX_OPTION_LENGTH = 100;
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_SIZE } }).single('image');
-
-function parseUpload(req, res) {
-  return new Promise((resolve, reject) => upload(req, res, (err) => (err ? reject(err) : resolve())));
+// 문자열이고 비어 있지 않으며 너무 길지 않은지
+function cleanText(value, maxLength) {
+  const text = String(value ?? '').trim();
+  return text && text.length <= maxLength ? text : null;
 }
 
-const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-
 // POST /api/jobs  (로그인 토큰은 선택)
+// jobRoutes 에서 이미 사진 읽기(multer)와 얼굴 검사(validateFaceMiddleware)를 마친 뒤에 호출된다.
 export async function create(req, res) {
-  try {
-    await parseUpload(req, res);
-  } catch (err) {
-    if (err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(413).json({ error: '파일이 10MB를 초과했습니다.' });
-    }
-    return res.status(400).json({ error: '파일을 읽을 수 없습니다.' });
-  }
-
   const file = req.file;
-  const styleId = String(req.body?.styleId ?? '').trim();
-  const colorId = String(req.body?.colorId ?? '').trim();
-  if (!file || !file.mimetype.startsWith('image/')) {
-    return res.status(400).json({ error: '이미지 파일(image)이 필요합니다.' });
-  }
-  if (!styleId || !colorId || styleId.length > 50 || colorId.length > 50) {
-    return res.status(400).json({ error: 'styleId, colorId 가 필요합니다.' });
-  }
-  // TODO: 사진 유효성 검사(합성에 적합한 사진인지)는 여기에서 호출 (MediaPipe 방식 결정 후)
+  const styleId = cleanText(req.body?.styleId, 50);
+  const colorId = cleanText(req.body?.colorId, 50);
+  // ML 에 넘길 값. (논의 중: ML 이 ID 만 받게 되면 이 부분이 사라진다)
+  const length = cleanText(req.body?.length, MAX_OPTION_LENGTH);
+  const style = cleanText(req.body?.style, MAX_OPTION_LENGTH);
+  const color = cleanText(req.body?.color, MAX_OPTION_LENGTH);
 
+  if (!styleId || !colorId || !length || !style || !color) {
+    return res.status(400).json({ error: 'styleId, colorId, length, style, color 가 필요합니다.' });
+  }
+
+  let inputImageUrl = null;
   try {
     if (!(await styleAndColorExist(styleId, colorId))) {
       return res.status(400).json({ error: '존재하지 않는 스타일 또는 컬러입니다.' });
@@ -49,17 +42,24 @@ export async function create(req, res) {
 
     const jobId = crypto.randomUUID();
     const owner = req.firebaseUser?.uid ?? null; // 토큰이 있을 때만 회원 작업
-    const ext = EXT[file.mimetype] || 'jpg';
-    const inputBlobPath = `${owner ?? 'guest'}/${jobId}.${ext}`;
 
-    await uploadBuffer(containers.userImages, inputBlobPath, file.buffer, file.mimetype);
-    await createJob({ id: jobId, userId: owner, inputBlobPath, styleId, colorId });
+    // 대기하는 동안 사진을 Blob 에 둔다 (비회원은 guest/ 아래라서 수명 주기 규칙으로 지워진다)
+    inputImageUrl = await uploadUserImageToBlob(file, { guest: !owner });
+    await createJob({
+      id: jobId,
+      userId: owner,
+      inputImageUrl,
+      styleId,
+      colorId,
+      options: { length, style, color },
+    });
 
     try {
       await sendJobMessage(jobId);
     } catch (queueErr) {
       console.error('큐 전송 실패:', queueErr);
       await markFailed(jobId, '대기열 등록에 실패했습니다.');
+      await deleteImageFromBlob(inputImageUrl);
       return res.status(503).json({ error: '대기열 등록에 실패했습니다. 잠시 후 다시 시도해 주세요.' });
     }
 
@@ -68,6 +68,8 @@ export async function create(req, res) {
     return res.status(202).json({ jobId, status: 'queued', ...info });
   } catch (err) {
     console.error('작업 등록 오류:', err);
+    // 사진만 올라가고 작업 등록에 실패한 경우 남은 사진을 지운다 (실패해도 무시)
+    if (inputImageUrl) await deleteImageFromBlob(inputImageUrl);
     return res.status(503).json({ error: '작업 등록에 실패했습니다. 잠시 후 다시 시도해 주세요.' });
   }
 }
@@ -78,7 +80,7 @@ export async function status(req, res) {
     const job = await getJob(req.params.id);
     if (!job) return res.status(404).json({ error: '작업을 찾을 수 없습니다.' });
 
-    // 회원 작업은 같은 계정만 조회 가능
+    // 회원 작업은 같은 계정만 조회 가능 (남의 작업은 존재 자체를 숨긴다)
     if (job.userId) {
       const uid = req.firebaseUser?.uid;
       if (!uid) return res.status(401).json({ error: '로그인이 필요합니다.' });
@@ -89,7 +91,8 @@ export async function status(req, res) {
     if (job.status === 'queued') {
       Object.assign(body, await getQueueInfo(job));
     } else if (job.status === 'done') {
-      body.resultImageUrl = await getReadUrl(containers.resultImages, job.outputBlobPath);
+      // 조회할 때마다 새 임시 주소를 만든다 (?download=1 이면 열지 않고 바로 저장되는 주소)
+      body.resultImageUrl = await toResultReadUrl(job.resultUrl, 10, { download: req.query.download === '1' });
     } else if (job.status === 'failed') {
       body.errorMessage = job.errorMessage || '처리에 실패했습니다.';
     }
