@@ -515,6 +515,97 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  
+  /api/feedback:
+    post:
+      summary: 변환 결과 피드백 등록
+      description: 완료된 내 변환 기록(히스토리)에 평점과 코멘트를 남깁니다. 히스토리 한 건당 1회만 가능합니다.
+      tags:
+        - Feedback
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [generationId, rating]
+              properties:
+                generationId:
+                  type: string
+                  description: 대상 히스토리 ID (변환 응답의 historyId)
+                  example: hist_1731200000_ab12cd3
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                  example: 4
+                comment:
+                  type: string
+                  maxLength: 1000
+                  nullable: true
+                  example: 자연스러워요
+      responses:
+        '201':
+          description: 등록 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        example: feed_6f1c2a9e-0000-0000-0000-000000000000
+                      generationId:
+                        type: string
+                        example: hist_1731200000_ab12cd3
+                      rating:
+                        type: integer
+                        example: 4
+                      comment:
+                        type: string
+                        nullable: true
+                        example: 자연스러워요
+                      createdAt:
+                        type: string
+                        format: date-time
+        '400':
+          description: 잘못된 요청 (INVALID_RATING, COMMENT_TOO_LONG, HISTORY_NOT_COMPLETED 등)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: 로그인 필요
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 내 히스토리가 아니거나 없음 (HISTORY_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 이미 피드백을 남김 (FEEDBACK_ALREADY_EXISTS)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 서버 내부 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /api/jobs:
     post:
@@ -714,4 +805,3 @@ components:
         errorMessage:
           type: string
           description: 실패 사유 (status 가 failed 일 때만)
-          example: 합성 중 오류가 발생했습니다.
