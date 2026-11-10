@@ -1,4 +1,5 @@
 import { BlobServiceClient } from '@azure/storage-blob';
+import { BlobSASPermissions } from '@azure/storage-blob';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -113,4 +114,55 @@ export async function uploadResultImageToBlob(imageBuffer, mimeType = 'image/png
   } catch (error) {
     throw wrapError('결과 Blob 업로드 실패', error, context);
   }
+}
+
+function extractResultBlobName(url) {
+  try {
+    const parts = new URL(url).pathname.split('/').filter(Boolean); // [container, ...blobName]
+    if (parts[0] !== resultContainerClient.containerName) return null;
+    return decodeURIComponent(parts.slice(1).join('/'));
+  } catch {
+    return null;
+  }
+}
+
+// 저장된 URL 또는 blobName을 받아 읽기 전용 SAS URL을 반환
+export async function toResultReadUrl(urlOrBlobName, minutes = 15) {
+  if (!urlOrBlobName) return null;
+
+  const blobName = urlOrBlobName.startsWith('http')
+    ? extractResultBlobName(urlOrBlobName)
+    : urlOrBlobName;
+  if (!blobName) return urlOrBlobName; // 다른 컨테이너/외부 URL이면 그대로 반환
+
+  return resultContainerClient.getBlockBlobClient(blobName).generateSasUrl({
+    permissions: BlobSASPermissions.parse('r'),
+    expiresOn: new Date(Date.now() + minutes * 60 * 1000),
+  });
+}
+
+// 저장된 원본 이미지 URL → blobName (user-images 컨테이너만 인식)
+function extractUserBlobName(url) {
+  try {
+    const parts = new URL(url).pathname.split('/').filter(Boolean);
+    if (parts[0] !== userContainerClient.containerName) return null;
+    return decodeURIComponent(parts.slice(1).join('/'));
+  } catch {
+    return null;
+  }
+}
+
+// 원본 이미지용 읽기 전용 SAS URL
+export async function toUserReadUrl(urlOrBlobName, minutes = 15) {
+  if (!urlOrBlobName) return null;
+
+  const blobName = urlOrBlobName.startsWith('http')
+    ? extractUserBlobName(urlOrBlobName)
+    : urlOrBlobName;
+  if (!blobName) return urlOrBlobName; // 다른 컨테이너/외부 URL이면 그대로 반환
+
+  return userContainerClient.getBlockBlobClient(blobName).generateSasUrl({
+    permissions: BlobSASPermissions.parse('r'),
+    expiresOn: new Date(Date.now() + minutes * 60 * 1000),
+  });
 }
