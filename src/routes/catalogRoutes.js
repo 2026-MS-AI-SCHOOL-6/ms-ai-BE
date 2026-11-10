@@ -10,6 +10,6 @@ router.get('/styles', getHairStyles);
 router.get('/colors', getHairColors);
 
 // GET /api/trend -> 헤어트렌드 목록 조회
-router.get("/trend", getTrendTop10);
+// router.get("/trend", getTrendTop10);
 
 export default router;
