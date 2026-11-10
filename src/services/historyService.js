@@ -1,4 +1,5 @@
 import { poolPromise, sql } from '../config/db.js';
+import { toResultReadUrl, toUserReadUrl } from './azureBlobService.js';
 
 // 목록/상세에서 공통으로 쓰는 SELECT 부분
 const SELECT_HISTORY = `
@@ -12,6 +13,8 @@ const SELECT_HISTORY = `
   LEFT JOIN UserImage ui ON ui.userId = sh.userId AND ui.id = sh.userImageId
 `;
 
+const SAS_MINUTES = 30; // 히스토리 화면을 오래 열어 둘 수 있어서 넉넉하게
+
 function toItem(row) {
   return {
     id: row.id,
@@ -22,6 +25,20 @@ function toItem(row) {
     style: { id: row.styleId, name: row.styleName },
     color: { id: row.colorId, name: row.colorName, hexCode: row.hexCode },
   };
+}
+
+// 결과/원본 이미지 URL을 모두 SAS URL로 교체 (실패해도 목록 전체가 깨지지 않게 방어)
+async function withSasUrls(item) {
+  try {
+    const [resultImageUrl, originalImageUrl] = await Promise.all([
+      toResultReadUrl(item.resultImageUrl, SAS_MINUTES),
+      toUserReadUrl(item.originalImageUrl, SAS_MINUTES),
+    ]);
+    return { ...item, resultImageUrl, originalImageUrl };
+  } catch (error) {
+    console.error('SAS URL 생성 실패:', { id: item.id, message: error.message });
+    return { ...item, resultImageUrl: null, originalImageUrl: null };
+  }
 }
 
 // 내 히스토리 목록 (최신순). includeFailed=false면 completed만 반환
@@ -46,8 +63,12 @@ export async function listHistory(userId, { page, limit, includeFailed }) {
       OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY
     `);
 
+  const items = await Promise.all(
+    listResult.recordset.map(row => withSasUrls(toItem(row)))
+  );
+
   return {
-    items: listResult.recordset.map(toItem),
+    items,
     page,
     limit,
     total: countResult.recordset[0].total,
@@ -66,7 +87,8 @@ export async function getHistoryById(userId, historyId) {
       WHERE sh.userId = @userId AND sh.id = @id
     `);
 
-  return result.recordset[0] ? toItem(result.recordset[0]) : null;
+  const row = result.recordset[0];
+  return row ? withSasUrls(toItem(row)) : null;
 }
 
 // 내 히스토리 한 건 삭제. 지워졌으면 true, 없거나 남의 기록이면 false
