@@ -61,13 +61,16 @@ export async function processHairTransform(file, body) {
     console.log(`📊 변환된 결과 이미지 해상도: ${dimensions.width}x${dimensions.height}`);
 
     let resultImageUrl = null;
+    let historyId = null;   // 추가: 회원이면 StyleHistory.id, 비회원이면 null
 
     if (userId) {
       resultImageUrl = await uploadResultImageToBlob(resultImageBuffer, 'image/png');
       console.log('🔗 [5단계] 변환된 결과 이미지 업로드 완료:', resultImageUrl);
 
+      historyId = `hist_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+
       const historyData = {
-        id: `hist_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+        id: historyId,
         userId: userId,
         userImageId: userImageId, 
         styleId: styleId || 'style_custom',
@@ -87,6 +90,7 @@ export async function processHairTransform(file, body) {
     const mimeType = `image/${dimensions.type === 'jpg' ? 'jpeg' : dimensions.type}`;
 
     return {
+      historyId,   
       imageBase64: resultImageBuffer.toString('base64'),
       mimeType,
       width: dimensions.width,

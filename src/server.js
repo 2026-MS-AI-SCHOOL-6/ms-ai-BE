@@ -10,6 +10,7 @@ import imageRoutes from './routes/imageRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import historyRoutes from './routes/historyRoutes.js';
 import jobRoutes from './routes/jobRoutes.js';
+import feedbackRoutes from './routes/feedbackRoutes.js';
 // (수정 이유) DB 연결 결과를 받아서, 연결된 뒤에 서버를 열기 위해 가져온다 (맨 아래 참고)
 import { poolPromise } from './config/db.js';
 
@@ -69,11 +70,13 @@ app.post('/api/upload', upload.single('image'), async (req, res) => {
 // 라우터 연결 (예: /api 주소 아래로 장착)
 // (수정 이유) 원래 맨 아래에 있던 두 줄. Express는 등록된 순서대로 요청을 처리하고, 오류 처리기는 자기보다 위에 있는
 // 라우트의 오류만 받는다. 아래 오류 처리기보다 뒤에 있으면 이 라우터의 오류가 HTML 500으로 나가서 위로 옮겼다.
+app.use(express.json()); 
 app.use('/api', catalogRoutes);
 app.use('/api/hairport', imageRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/history', historyRoutes);
 app.use('/api/jobs', jobRoutes);
+app.use('/api', feedbackRoutes);
 
 // TODO(큐잉): 아직 구현하지 않음. 동시 접속 100명 목표에 맞춰 나중에 추가한다.
 //   추론 서버가 1대라 요청을 대기열에 넣고 한 건씩 처리하며, FE 로딩 화면에 순번과 예상 대기 시간을 보여준다.
