@@ -8,10 +8,23 @@ const __dirname = path.dirname(__filename);
 
 /**
  * 트렌드 JSON과 DB 마스터 테이블을 비교하여 TOP 10 데이터를 추출하는 비즈니스 로직
+ * - 트렌드와 겹치는 스타일이 부족하면 기본 스타일로 채운다.
  */
 
-// 트렌드명 끝의 "컷"을 떼서 "레이어드컷" → "레이어드"로 검색 (남는 글자가 2자 이상일 때만)
-// 예: "숏컷"은 "숏"이 되면 너무 넓어지므로 그대로 둠
+// ===== 폴백 설정 =====
+// 트렌드와 DB가 안 겹칠 때 채워 넣을 기본 스타일 (우선순위 순서)
+const DEFAULT_TREND_STYLE_IDS = [
+    "style_13", // 미디엄 레이어드
+    "style_18", // 롱 레이어드 컷
+    "style_28", // 리프 컷
+    "style_23", // 댄디 컷
+    // "style_??", // 다섯 번째 스타일 ID를 여기에 추가
+];
+
+// 트렌드 결과가 이 개수보다 적으면 기본 스타일로 채움
+const TREND_MIN_COUNT = DEFAULT_TREND_STYLE_IDS.length;
+const TREND_MAX_COUNT = 10;
+
 // ===== 매칭 헬퍼 =====
 const normalize = (s) => String(s ?? "").replace(/\s+/g, "");
 
@@ -46,24 +59,31 @@ function isMatch(dbName, trendName) {
     );
 }
 
-// ===== 메인 함수 =====
-export async function fetchTrendTop10() {
+// recommendations.json 읽기 (실패해도 던지지 않고 빈 배열 → 기본 스타일로 대체)
+async function readTrendNames() {
     try {
-        // 1. recommendations.json 읽기
         const jsonPath = path.resolve(__dirname, "../../naver-hair-trends/recommendations.json");
         const rawData = await fs.readFile(jsonPath, "utf-8");
         const trendData = JSON.parse(rawData);
+        return (trendData.popular_styles || []).slice(0, 20).map(t => t.name);
+    } catch (error) {
+        console.warn("⚠️ 트렌드 JSON 읽기 실패, 기본 스타일 사용:", error.message);
+        return [];
+    }
+}
 
-        const popularStyles = trendData.popular_styles || [];
-        const targetTrends = popularStyles.slice(0, 20).map(trend => ({
-            originalName: trend.name,
-            relative_interest: trend.relative_interest,
-            growth_pct: trend.growth_pct,
-            category: trend.category,
-            group: trend.group
-        }));
+const toResult = (row) => ({
+    id: row.id,
+    name: row.name,
+    styleCategory: row.styleCategory,
+    previewImage: row.previewImage,
+});
 
-        if (targetTrends.length === 0) return [];
+// ===== 메인 함수 =====
+export async function fetchTrendTop10() {
+    try {
+        // 1. 트렌드 이름 목록
+        const trendNames = await readTrendNames();
 
         // 2. 사용 가능한 HairStyle 전체 조회 (매칭은 JS에서 판단)
         const pool = await poolPromise;
@@ -74,29 +94,33 @@ export async function fetchTrendTop10() {
         `);
         const dbStyles = result.recordset;
 
-        // 3. 트렌드 순위 순서대로, 매칭되는 스타일을 모두 추가 (중복 제거, 최대 10개)
+        // 3. 트렌드 순위 순서대로 매칭되는 스타일 추가 (중복 제거, 최대 10개)
         const trendTop10 = [];
         const usedIds = new Set();
 
-        for (const trend of targetTrends) {
+        outer:
+        for (const trendName of trendNames) {
             const matched = dbStyles.filter(row =>
-                !usedIds.has(row.id) && isMatch(row.name, trend.originalName)
+                !usedIds.has(row.id) && isMatch(row.name, trendName)
             );
 
             for (const row of matched) {
                 usedIds.add(row.id);
-                trendTop10.push({
-                    id: row.id,
-                    name: row.name,
-                    styleCategory: row.styleCategory,
-                    previewImage: row.previewImage,
-                    // relative_interest: trend.relative_interest,
-                    // growth_pct: trend.growth_pct,
-                    // category: trend.category,
-                    // group: trend.group
-                });
+                trendTop10.push(toResult(row));
+                if (trendTop10.length >= TREND_MAX_COUNT) break outer;
+            }
+        }
 
-                if (trendTop10.length >= 10) return trendTop10;
+        // 4. 부족하면 기본 스타일로 채움 (DB에 없거나 비공개인 ID는 자동으로 빠짐)
+        if (trendTop10.length < TREND_MIN_COUNT) {
+            const byId = new Map(dbStyles.map(row => [row.id, row]));
+            for (const id of DEFAULT_TREND_STYLE_IDS) {
+                if (trendTop10.length >= TREND_MIN_COUNT) break;
+                const row = byId.get(id);
+                if (row && !usedIds.has(row.id)) {
+                    usedIds.add(row.id);
+                    trendTop10.push(toResult(row));
+                }
             }
         }
 
