@@ -53,4 +53,21 @@ export const TABLES = {
     FEEDBACK: "Feedback"
 };
 
-export { sql, poolPromise };
+// 여러 DELETE 를 한 번에 처리할 때 사용. fn 이 끝나면 커밋하고, 오류가 나면 모두 되돌린다.
+// fn 안에서는 tx.request() 로 쿼리를 만든다.
+async function withTransaction(fn) {
+    const pool = await poolPromise;
+    const tx = new sql.Transaction(pool);
+    await tx.begin();
+    try {
+        const result = await fn(tx);
+        await tx.commit();
+        return result;
+    } catch (err) {
+        // SQL 오류로 이미 중단된 트랜잭션이면 rollback 자체가 실패하므로 무시한다
+        await tx.rollback().catch(() => {});
+        throw err;
+    }
+}
+
+export { sql, poolPromise, withTransaction };

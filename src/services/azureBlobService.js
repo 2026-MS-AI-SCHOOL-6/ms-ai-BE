@@ -172,6 +172,35 @@ export async function downloadImageFromBlob(url) {
   return userContainerClient.getBlockBlobClient(blobName).downloadToBuffer();
 }
 
+// ---- 히스토리 삭제 / 회원 탈퇴용 ----
+// 저장된 주소(원본 또는 결과 컨테이너)들을 받아 Blob 을 지운다. 없는 파일은 지운 것으로 본다.
+// 우리 컨테이너가 아닌 주소는 건드리지 않는다. 하나가 실패해도 나머지는 계속 지우고,
+// 실패한 주소 목록을 돌려준다 (호출한 쪽에서 로그를 남기도록).
+const DELETE_BATCH = 10; // 한 번에 동시에 보내는 삭제 요청 수
+
+export async function deleteBlobsByUrl(urls) {
+  const targets = [...new Set((urls ?? []).filter(Boolean))].flatMap((url) => {
+    const userName = extractUserBlobName(url);
+    if (userName) return [{ url, client: userContainerClient.getBlockBlobClient(userName) }];
+    const resultName = extractResultBlobName(url);
+    if (resultName) return [{ url, client: resultContainerClient.getBlockBlobClient(resultName) }];
+    return [];
+  });
+
+  const failed = [];
+  for (let i = 0; i < targets.length; i += DELETE_BATCH) {
+    const batch = targets.slice(i, i + DELETE_BATCH);
+    const results = await Promise.allSettled(batch.map((t) => t.client.deleteIfExists()));
+    results.forEach((r, j) => {
+      if (r.status === 'rejected') {
+        console.error('[Blob] 삭제 실패', { url: batch[j].url.split('?')[0], message: r.reason?.message });
+        failed.push(batch[j].url);
+      }
+    });
+  }
+  return { requested: targets.length, failed };
+}
+
 export async function deleteImageFromBlob(url) {
   try {
     const userName = extractUserBlobName(url);
