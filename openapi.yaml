@@ -372,6 +372,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    delete:
+      summary: 회원 탈퇴
+      description: |
+        로그인한 회원의 데이터를 모두 삭제하고 Firebase 계정도 삭제합니다. 되돌릴 수 없습니다.
+        - DB: Feedback, StyleHistory, UserImage, InferenceJob, Users 행 삭제 (한 트랜잭션)
+        - Blob: 원본 사진과 결과 사진 삭제 (DB 삭제가 끝난 뒤 처리, 일부 실패해도 탈퇴는 완료)
+        - 변환 중(processing)인 작업이 있으면 409를 반환합니다. 작업이 끝난 뒤 다시 호출하세요.
+        - 탈퇴 후 FE에서 Firebase 로그아웃(signOut)을 호출하세요.
+      tags:
+        - Auth
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: 탈퇴 완료 (응답 본문 없음)
+        '401':
+          description: 토큰이 없거나 유효하지 않음 (만료 포함)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 가입되지 않은 사용자
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 변환 중인 작업이 있음 (code JOB_IN_PROGRESS)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 서버 내부 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /api/history:
     get:
       summary: 내 변환 히스토리 목록 조회
