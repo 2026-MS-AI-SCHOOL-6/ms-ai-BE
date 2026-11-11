@@ -62,7 +62,7 @@ async function handleMessage(message) {
 
   try {
     const result = await runJob(job);
-    await markDone(job.id, result.resultImageUrl);
+    await markDone(job.id, result.resultImageUrl, result.historyId);
     console.log(`작업 완료: ${job.id}`);
   } catch (err) {
     console.error(`작업 실패: ${job.id}`, err.message);

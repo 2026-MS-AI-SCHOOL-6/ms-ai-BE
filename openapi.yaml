@@ -866,6 +866,11 @@ components:
           type: string
           description: 결과 이미지 임시 URL (status 가 done 일 때만, 10분간 유효. 조회할 때마다 새로 발급)
           example: https://<storage>.blob.core.windows.net/result-images/result-1762359600000-123456789.png?sv=...
+        historyId:
+          type: string
+          nullable: true
+          description: 이 작업으로 만들어진 히스토리 ID (status 가 done 일 때만). 피드백의 generationId, 히스토리 삭제에 사용. 비회원이면 null
+          example: hist_1762359600000_ab12cd3
         errorMessage:
           type: string
           description: 실패 사유 (status 가 failed 일 때만)

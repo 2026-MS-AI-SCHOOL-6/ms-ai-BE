@@ -69,15 +69,18 @@ export async function markProcessing(id) {
 }
 
 // resultUrl: processHairTransform 이 돌려준 결과 사진의 기본 주소 (SAS 없음)
-export async function markDone(id, resultUrl) {
+// historyId: 회원이면 만들어진 StyleHistory.id, 비회원이면 null
+export async function markDone(id, resultUrl, historyId = null) {
   const pool = await poolPromise;
   await pool
     .request()
     .input('id', sql.VarChar(50), id)
     .input('resultUrl', sql.VarChar(500), resultUrl)
+    .input('historyId', sql.VarChar(50), historyId)
     .query(`
       UPDATE InferenceJob
-      SET status = 'done', resultUrl = @resultUrl, finishedAt = SYSUTCDATETIME(), errorMessage = NULL
+      SET status = 'done', resultUrl = @resultUrl, historyId = @historyId,
+          finishedAt = SYSUTCDATETIME(), errorMessage = NULL
       WHERE id = @id
     `);
 }
