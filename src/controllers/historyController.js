@@ -1,4 +1,4 @@
-import { listHistory, getHistoryById, deleteHistory } from '../services/historyService.js';
+import { listHistory, getHistoryById, deleteHistory, deleteGuestJob } from '../services/historyService.js';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 50;
@@ -52,5 +52,21 @@ export async function remove(req, res) {
   } catch (err) {
     console.error('히스토리 삭제 오류:', err);
     return res.status(500).json({ error: '히스토리를 삭제하지 못했습니다.' });
+  }
+}
+// DELETE /api/history/guest/:jobId  (비회원, 로그인 불필요)
+export async function removeGuest(req, res) {
+  try {
+    const result = await deleteGuestJob(req.params.jobId);
+    if (result === 'not_found') {
+      return res.status(404).json({ error: '작업을 찾을 수 없습니다.' });
+    }
+    if (result === 'in_progress') {
+      return res.status(409).json({ error: '아직 처리 중인 작업은 삭제할 수 없습니다.' });
+    }
+    return res.status(204).end();
+  } catch (err) {
+    console.error('비회원 결과 삭제 오류:', err);
+    return res.status(500).json({ error: '결과를 삭제하지 못했습니다.' });
   }
 }
