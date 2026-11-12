@@ -555,7 +555,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  
+
+  /api/history/guest/{jobId}:
+    delete:
+      summary: 비회원 변환 결과 삭제
+      description: |
+        비회원 작업의 jobId로 결과 사진과 원본 사진(Blob)을 삭제합니다. jobId를 아는 사람만 삭제할 수 있습니다.
+        회원 작업이거나 없는 jobId면 404, 아직 대기 중이거나 처리 중인 작업이면 409를 반환합니다.
+        이미 지운 작업을 다시 호출해도 204를 반환합니다.
+      tags:
+        - History
+      security: []
+      parameters:
+        - in: path
+          name: jobId
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: POST /api/jobs 에서 받은 작업 ID
+          example: 3f2b6c1e-8a4d-4c2e-9b7a-1d5e6f7a8b9c
+      responses:
+        '204':
+          description: 삭제 성공 (응답 본문 없음)
+        '404':
+          description: 작업이 없거나 회원 작업임
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 아직 대기 중이거나 처리 중인 작업
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 서버 내부 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /api/feedback:
     post:
       summary: 변환 결과 피드백 등록

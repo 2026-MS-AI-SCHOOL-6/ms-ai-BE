@@ -151,3 +151,39 @@ export async function deleteHistory(userId, historyId) {
   }
   return true;
 }
+// ---- 비회원 결과 삭제 ----
+// 비회원 작업(userId 가 NULL)은 jobId 를 아는 사람만 결과를 볼 수 있으므로, jobId 로 삭제를 허용한다.
+// 결과: 'deleted' | 'not_found'(없거나 회원 작업) | 'in_progress'(아직 처리 중)
+// Blob 사진(결과/원본)만 지운다. InferenceJob 행은 그대로 두고 jobCleanup 이 기한이 지나면 지운다.
+export async function deleteGuestJob(jobId) {
+  const pool = await poolPromise;
+  const found = await pool.request()
+    .input('id', sql.VarChar(50), jobId)
+    .query(`
+      SELECT status, resultUrl, inputImageUrl
+      FROM InferenceJob
+      WHERE id = @id AND userId IS NULL
+    `);
+  const row = found.recordset[0];
+  if (!row) return 'not_found';
+  // 처리 중에 지우면 워커가 결과를 나중에 올려 사진이 남을 수 있다
+  if (row.status !== 'done' && row.status !== 'failed') return 'in_progress';
+
+  // 혹시 모를 잘못된 주소로 회원 사진을 지우지 않게 guest/ 아래 파일만 지운다
+  const guestUrls = [row.resultUrl, row.inputImageUrl].filter(isGuestBlobUrl);
+  const { failed } = await deleteBlobsByUrl(guestUrls);
+  if (failed.length) {
+    console.error('비회원 결과 삭제: Blob 일부를 지우지 못했습니다.', { jobId, failed: failed.length });
+    throw new Error('Blob 삭제 실패');
+  }
+  return 'deleted';
+}
+
+// https://<account>.blob.core.windows.net/<container>/guest/... 형태인지
+function isGuestBlobUrl(url) {
+  try {
+    return new URL(url).pathname.split('/').filter(Boolean)[1] === 'guest';
+  } catch {
+    return false;
+  }
+}
