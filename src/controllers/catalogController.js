@@ -1,4 +1,4 @@
-import { getAllHairStyles, getAllHairColors } from '../services/catalogService.js';
+import { getAllHairStyles, getAllHairColors, getAllHairLengths, getStyleOptions } from '../services/catalogService.js';
 import { fetchTrendTop10 } from '../services/trendService.js';
 
 // 헤어스타일 목록 가져오기 API 핸들러
@@ -28,6 +28,17 @@ export async function getHairColors(req, res) {
   }
 }
 
+// 기장 목록 가져오기 API 핸들러
+export async function getHairLengths(req, res) {
+  try {
+    const lengths = await getAllHairLengths();
+    return res.status(200).json({ success: true, data: lengths });
+  } catch (error) {
+    console.error('기장 목록 조회 오류:', error.message);
+    return res.status(500).json({ success: false, error: '기장 목록을 불러오지 못했습니다.' });
+  }
+}
+
 // 트렌드 TOP 10 조회 API 핸들러
 export const getTrendTop10 = async (req, res) => {
     try {
@@ -47,3 +58,21 @@ export const getTrendTop10 = async (req, res) => {
         });
     }
 };
+
+// 이미 고른 스타일 + 기장에서 고를 수 있는 컬 목록 API 핸들러
+export async function getHairStyleOptions(req, res) {
+  try {
+    const lengthId = String(req.query.lengthId ?? '').trim();
+    if (!lengthId) {
+      return res.status(400).json({ success: false, error: 'lengthId 가 필요합니다.' });
+    }
+    const options = await getStyleOptions(req.params.id, lengthId);
+    if (!options) {
+      return res.status(404).json({ success: false, error: '헤어스타일을 찾을 수 없습니다.' });
+    }
+    return res.status(200).json({ success: true, data: options });
+  } catch (error) {
+    console.error('스타일 옵션 조회 오류:', error.message);
+    return res.status(500).json({ success: false, error: '스타일 옵션을 불러오지 못했습니다.' });
+  }
+}

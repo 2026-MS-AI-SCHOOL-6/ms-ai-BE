@@ -28,7 +28,14 @@ async function runJob(job) {
 
   const result = await processHairTransform(
     { buffer, mimetype: MIME_BY_EXT[ext] || 'image/jpeg', originalname: `input.${ext}` },
-    { ...parseOptions(job.options), userId: job.userId, styleId: job.styleId, colorId: job.colorId },
+    {
+      ...parseOptions(job.options), // style / length / curl / color 의 modelTag
+      userId: job.userId,
+      styleId: job.styleId,
+      lengthId: job.lengthId,
+      curlId: job.curlId,
+      colorId: job.colorId,
+    },
     // 원본은 이미 올려 뒀으니 다시 올리지 않고, 비회원도 결과 사진은 guest/ 에 저장한다
     { inputImageUrl: job.inputImageUrl, saveResult: true },
   );

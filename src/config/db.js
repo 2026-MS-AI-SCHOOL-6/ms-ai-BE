@@ -49,6 +49,10 @@ export const TABLES = {
     USER_IMAGE: "UserImage",
     HAIR_STYLE: "HairStyle",
     HAIR_COLOR: "HairColor",
+    HAIR_LENGTH: "HairLength",
+    HAIR_CURL: "HairCurl",
+    HAIR_STYLE_LENGTH: "HairStyleLength",
+    HAIR_STYLE_LENGTH_CURL: "HairStyleLengthCurl",
     STYLE_HISTORY: "StyleHistory",
     FEEDBACK: "Feedback"
 };

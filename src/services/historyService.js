@@ -6,9 +6,13 @@ const SELECT_HISTORY = `
   SELECT sh.id, sh.status, sh.createdAt, sh.resultImageUrl,
          ui.imageUrl AS originalImageUrl,
          hs.id AS styleId, hs.name AS styleName,
+         hl.id AS lengthId, hl.name AS lengthName,
+         hcu.id AS curlId, hcu.name AS curlName,
          hc.id AS colorId, hc.name AS colorName, hc.hexCode
   FROM StyleHistory sh
   JOIN HairStyle hs ON hs.id = sh.styleId
+  JOIN HairLength hl ON hl.id = sh.lengthId
+  JOIN HairCurl hcu ON hcu.id = sh.curlId
   JOIN HairColor hc ON hc.id = sh.colorId
   LEFT JOIN UserImage ui ON ui.userId = sh.userId AND ui.id = sh.userImageId
 `;
@@ -23,6 +27,8 @@ function toItem(row) {
     resultImageUrl: row.resultImageUrl,
     originalImageUrl: row.originalImageUrl,
     style: { id: row.styleId, name: row.styleName },
+    length: { id: row.lengthId, name: row.lengthName },
+    curl: { id: row.curlId, name: row.curlName },
     color: { id: row.colorId, name: row.colorName, hexCode: row.hexCode },
   };
 }
