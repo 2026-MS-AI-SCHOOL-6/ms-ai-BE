@@ -131,40 +131,6 @@ paths:
                     type: string
                     example: "헤어스타일 목록 조회 실패: ..."
 
-      components:
-        schemas:
-          HairStyle:
-            type: object
-            properties:
-              id:
-                type: string
-                example: "style_01"
-              code:
-                type: string
-                example: "MISTY_PERM"
-                description: 앱 enum 이름
-              name:
-                type: string
-                example: "숏 스트레이트"
-              styleCategory:
-                type: string
-                example: "cut"
-                description: 스타일 종류 (cut / perm). 기장 필터와는 상관없습니다.
-              previewImage:
-                type: string
-                example: "https://11aip1team065502509619.blob.core.windows.net/hairstyle-images/layered.png"
-              isAvailable:
-                type: boolean
-                example: true
-                description: 일반 목록 및 검색 결과에만 포함됩니다 (category=trend 응답에는 없음).
-              isTrend:
-                type: boolean
-                example: true
-                description: 현재 트렌드 TOP 10 포함 여부. 일반 목록 및 검색 결과에만 포함됩니다 (category=trend 응답에는 없음).
-              matchedTrend:
-                type: string
-                example: "레이어드컷"
-                description: 어떤 트렌드 키워드로 매칭됐는지. category=trend 응답에만 포함됩니다.
   /api/styles/{id}/options:
     get:
       summary: 스타일 + 기장별 선택 가능한 컬 조회
@@ -838,6 +804,38 @@ components:
       scheme: bearer
       bearerFormat: Firebase ID Token
   schemas:
+    HairStyle:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "style_01"
+        code:
+          type: string
+          example: "MISTY_PERM"
+          description: 앱 enum 이름
+        name:
+          type: string
+          example: "숏 스트레이트"
+        styleCategory:
+          type: string
+          example: "cut"
+          description: 스타일 종류 (cut / perm). 기장 필터와는 상관없습니다.
+        previewImage:
+          type: string
+          example: "https://11aip1team065502509619.blob.core.windows.net/hairstyle-images/layered.png"
+        isAvailable:
+          type: boolean
+          example: true
+          description: 일반 목록 및 검색 결과에만 포함됩니다 (category=trend 응답에는 없음).
+        isTrend:
+          type: boolean
+          example: true
+          description: 현재 트렌드 TOP 10 포함 여부. 일반 목록 및 검색 결과에만 포함됩니다 (category=trend 응답에는 없음).
+        matchedTrend:
+          type: string
+          example: "레이어드컷"
+          description: 어떤 트렌드 키워드로 매칭됐는지. category=trend 응답에만 포함됩니다.
     Error:
       type: object
       properties:
