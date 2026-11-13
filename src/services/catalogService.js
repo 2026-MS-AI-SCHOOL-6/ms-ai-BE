@@ -27,12 +27,15 @@ export async function getAllHairStyles(category, search) {
         `;
 
         if (hasSearch) {
-            // 2. 검색어가 있으면 카테고리를 무시하고 전체에서 이름 검색
+            // 2. 검색어가 있으면 이름 검색 (기장 카테고리가 같이 오면 아래 3번 조건도 함께 적용)
             request.input('search', `%${escapeLike(cleanSearch)}%`);
             query += ` AND REPLACE(name, ' ', '') LIKE @search ESCAPE '\\'`;
-        } else if (cleanCategory && cleanCategory !== 'all') {
-            // 3. 검색어가 없고 카테고리가 있으면 그 기장(HairLength.id)을 고를 수 있는 스타일만 (없거나 'all'이면 전체)
+        }
+
+        if (cleanCategory && cleanCategory !== 'all' && cleanCategory !== 'trend') {
+            // 3. 기장 카테고리가 있으면 그 기장(HairLength.id)을 고를 수 있는 스타일만 (없거나 'all'이면 전체)
             //    styleCategory(cut/perm)가 아니라 HairStyleLength 기준으로 거른다
+            //    'trend' + 검색어는 기장 필터 없이 전체에서 검색한다
             request.input('lengthId', sql.VarChar(50), cleanCategory.toUpperCase());
             query += `
               AND EXISTS (
