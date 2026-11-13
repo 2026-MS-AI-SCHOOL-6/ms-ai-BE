@@ -1,14 +1,14 @@
 import crypto from 'node:crypto';
 import {
-  createJob, getJob, markFailed, getQueueInfo, countQueued, styleAndColorExist,
+  createJob, getJob, markFailed, getQueueInfo, countQueued,
 } from '../services/jobService.js';
+import { resolveSelection } from '../services/catalogService.js';
 import { sendJobMessage } from '../services/queueService.js';
 import {
   uploadUserImageToBlob, deleteImageFromBlob, toResultReadUrl,
 } from '../services/azureBlobService.js';
 
 const MAX_QUEUE = Number(process.env.MAX_QUEUE_SIZE) || 100; // 대기열 상한 (넘으면 503)
-const MAX_OPTION_LENGTH = 100;
 
 // 문자열이고 비어 있지 않으며 너무 길지 않은지
 function cleanText(value, maxLength) {
@@ -21,20 +21,20 @@ function cleanText(value, maxLength) {
 export async function create(req, res) {
   const file = req.file;
   const styleId = cleanText(req.body?.styleId, 50);
+  const lengthId = cleanText(req.body?.lengthId, 50);
+  const curlId = cleanText(req.body?.curlId, 50);
   const colorId = cleanText(req.body?.colorId, 50);
-  // ML 에 넘길 값. (논의 중: ML 이 ID 만 받게 되면 이 부분이 사라진다)
-  const length = cleanText(req.body?.length, MAX_OPTION_LENGTH);
-  const style = cleanText(req.body?.style, MAX_OPTION_LENGTH);
-  const color = cleanText(req.body?.color, MAX_OPTION_LENGTH);
 
-  if (!styleId || !colorId || !length || !style || !color) {
-    return res.status(400).json({ error: 'styleId, colorId, length, style, color 가 필요합니다.' });
+  if (!styleId || !lengthId || !curlId || !colorId) {
+    return res.status(400).json({ error: 'styleId, lengthId, curlId, colorId 가 필요합니다.' });
   }
 
   let inputImageUrl = null;
   try {
-    if (!(await styleAndColorExist(styleId, colorId))) {
-      return res.status(400).json({ error: '존재하지 않는 스타일 또는 컬러입니다.' });
+    // 조합 검증 + ML 에 넘길 modelTag 조회 (없는 조합으로 업로드부터 하는 낭비를 막는다)
+    const options = await resolveSelection({ styleId, lengthId, curlId, colorId });
+    if (!options) {
+      return res.status(400).json({ error: '선택할 수 없는 스타일/기장/컬/컬러 조합입니다.' });
     }
     if ((await countQueued()) >= MAX_QUEUE) {
       return res.status(503).json({ error: '지금은 대기열이 가득 찼습니다. 잠시 후 다시 시도해 주세요.' });
@@ -50,8 +50,10 @@ export async function create(req, res) {
       userId: owner,
       inputImageUrl,
       styleId,
+      lengthId,
+      curlId,
       colorId,
-      options: { length, style, color },
+      options,
     });
 
     try {

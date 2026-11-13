@@ -30,13 +30,15 @@ export async function saveStyleHistoryToDB(styleHistoryData) {
       .input('userId', sql.VarChar, styleHistoryData.userId)
       .input('userImageId', sql.VarChar, styleHistoryData.userImageId)
       .input('styleId', sql.VarChar, styleHistoryData.styleId)
+      .input('lengthId', sql.VarChar, styleHistoryData.lengthId)
+      .input('curlId', sql.VarChar, styleHistoryData.curlId)
       .input('colorId', sql.VarChar, styleHistoryData.colorId)
       .input('resultImageUrl', sql.VarChar, styleHistoryData.resultImageUrl)
       .input('status', sql.VarChar, styleHistoryData.status)
       .input('createdAt', sql.DateTime, new Date(styleHistoryData.createdAt))
       .query(`
-        INSERT INTO ${TABLES.STYLE_HISTORY} (Id, UserId, UserImageId, StyleId, ColorId, ResultImageUrl, Status, CreatedAt)
-        VALUES (@id, @userId, @userImageId, @styleId, @colorId, @resultImageUrl, @status, @createdAt)
+        INSERT INTO ${TABLES.STYLE_HISTORY} (Id, UserId, UserImageId, StyleId, LengthId, CurlId, ColorId, ResultImageUrl, Status, CreatedAt)
+        VALUES (@id, @userId, @userImageId, @styleId, @lengthId, @curlId, @colorId, @resultImageUrl, @status, @createdAt)
       `);
       
     console.log('StyleHistory 테이블 저장 완료!');

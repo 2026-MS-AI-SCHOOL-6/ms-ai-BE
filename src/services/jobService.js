@@ -7,24 +7,9 @@ const DEFAULT_PROCESS_SECONDS = Number(process.env.DEFAULT_PROCESS_SECONDS) || 3
 
 // ---------- 등록 / 조회 ----------
 
-// 스타일/컬러 id 가 실제로 있는지 확인 (없는 id 로 업로드부터 하는 낭비를 막는다)
-export async function styleAndColorExist(styleId, colorId) {
-  const pool = await poolPromise;
-  const result = await pool
-    .request()
-    .input('styleId', sql.VarChar(50), styleId)
-    .input('colorId', sql.VarChar(50), colorId)
-    .query(`
-      SELECT
-        (SELECT COUNT(*) FROM HairStyle WHERE id = @styleId) AS styleCount,
-        (SELECT COUNT(*) FROM HairColor WHERE id = @colorId) AS colorCount
-    `);
-  const row = result.recordset[0];
-  return row.styleCount > 0 && row.colorCount > 0;
-}
-
-// options: ML 에 넘길 값(length / style / color 등)을 담은 객체. DB 에는 JSON 문자열로 저장한다.
-export async function createJob({ id, userId, inputImageUrl, styleId, colorId, options }) {
+// options: ML 에 넘길 modelTag({ style, length, curl, color })를 담은 객체. DB 에는 JSON 문자열로 저장한다.
+// (조합 검증과 modelTag 조회는 catalogService.resolveSelection 에서 한다)
+export async function createJob({ id, userId, inputImageUrl, styleId, lengthId, curlId, colorId, options }) {
   const pool = await poolPromise;
   await pool
     .request()
@@ -32,11 +17,13 @@ export async function createJob({ id, userId, inputImageUrl, styleId, colorId, o
     .input('userId', sql.VarChar(50), userId ?? null)
     .input('inputImageUrl', sql.VarChar(500), inputImageUrl)
     .input('styleId', sql.VarChar(50), styleId)
+    .input('lengthId', sql.VarChar(50), lengthId)
+    .input('curlId', sql.VarChar(50), curlId)
     .input('colorId', sql.VarChar(50), colorId)
     .input('options', sql.NVarChar(sql.MAX), options ? JSON.stringify(options) : null)
     .query(`
-      INSERT INTO InferenceJob (id, userId, inputImageUrl, styleId, colorId, options)
-      VALUES (@id, @userId, @inputImageUrl, @styleId, @colorId, @options)
+      INSERT INTO InferenceJob (id, userId, inputImageUrl, styleId, lengthId, curlId, colorId, options)
+      VALUES (@id, @userId, @inputImageUrl, @styleId, @lengthId, @curlId, @colorId, @options)
     `);
 }
 

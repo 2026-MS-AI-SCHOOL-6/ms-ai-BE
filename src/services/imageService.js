@@ -9,9 +9,10 @@ import { saveUserImageToDB, saveStyleHistoryToDB } from './dbService.js';
 //   saveResult: 비회원도 결과를 Blob 에 저장 (큐잉은 결과를 주소로 내려주기 때문)
 export async function processHairTransform(file, body, { inputImageUrl = null, saveResult = false } = {}) {
   try {
-    const { userId, length, style, color, styleId, colorId } = body;
+    // length / style / curl / color: ML 에 넘길 modelTag, *Id: 히스토리 저장용 ID
+    const { userId, length, style, curl, color, styleId, lengthId, curlId, colorId } = body;
 
-    console.log('서비스 레이어: 요청 데이터 수신 완료:', { userId, length, style, color });
+    console.log('서비스 레이어: 요청 데이터 수신 완료:', { userId, length, style, curl, color });
 
     let userImageId = null;
 
@@ -44,6 +45,7 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
     });
     formData.append('length', length);
     formData.append('style', style);
+    formData.append('curl', curl);
     formData.append('color', color);
 
     console.log('ML 서버로 이미지 및 옵션 직접 전송');
@@ -82,8 +84,10 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
         id: historyId,
         userId: userId,
         userImageId: userImageId, 
-        styleId: styleId || 'style_custom',
-        colorId: colorId || 'color_custom',
+        styleId,
+        lengthId,
+        curlId,
+        colorId,
         resultImageUrl: resultImageUrl,
         status: 'completed',
         createdAt: new Date().toISOString(),

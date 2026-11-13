@@ -74,6 +74,7 @@ async function readTrendNames() {
 
 const toResult = (row) => ({
     id: row.id,
+    code: row.code,
     name: row.name,
     styleCategory: row.styleCategory,
     previewImage: row.previewImage,
@@ -88,9 +89,10 @@ export async function fetchTrendTop10() {
         // 2. 사용 가능한 HairStyle 전체 조회 (매칭은 JS에서 판단)
         const pool = await poolPromise;
         const result = await pool.request().query(`
-            SELECT id, styleCategory, name, previewImage, isAvailable
+            SELECT id, code, styleCategory, name, previewImage, isAvailable
             FROM ${TABLES.HAIR_STYLE}
             WHERE isAvailable = 1
+            ORDER BY sortOrder
         `);
         const dbStyles = result.recordset;
 
