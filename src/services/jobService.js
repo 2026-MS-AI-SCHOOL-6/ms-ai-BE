@@ -36,6 +36,47 @@ export async function getJob(id) {
   return result.recordset[0] ?? null;
 }
 
+// 다음 재생성 번호 = 같은 원본 사진 + 같은 스타일/기장/컬/컬러 작업 중 가장 큰 regenIndex + 1 (없으면 0)
+// COUNT 를 쓰지 않는 이유: 오래된 작업 행이 정리(jobCleanup)되면 개수가 줄어 예전 번호(= 같은 시드)가 다시 나온다.
+// 재생성할 때 가리킨 이전 작업 행은 남아 있으므로 MAX 는 줄지 않는다. 상태와 상관없이 모두 본다.
+export async function nextRegenIndex({ inputImageUrl, styleId, lengthId, curlId, colorId }) {
+  const pool = await poolPromise;
+  const result = await pool
+    .request()
+    .input('inputImageUrl', sql.VarChar(500), inputImageUrl)
+    .input('styleId', sql.VarChar(50), styleId)
+    .input('lengthId', sql.VarChar(50), lengthId)
+    .input('curlId', sql.VarChar(50), curlId)
+    .input('colorId', sql.VarChar(50), colorId)
+    .query(`
+      -- regenIndex 가 없는 예전 작업 행은 0번(첫 생성)으로 본다
+      SELECT MAX(COALESCE(TRY_CAST(JSON_VALUE(options, '$.regenIndex') AS INT), 0)) AS maxIdx
+      FROM InferenceJob
+      WHERE inputImageUrl = @inputImageUrl
+        AND styleId = @styleId AND lengthId = @lengthId
+        AND curlId = @curlId AND colorId = @colorId
+    `);
+  const maxIdx = result.recordset[0].maxIdx;
+  return maxIdx === null || maxIdx === undefined ? 0 : maxIdx + 1;
+}
+
+// 회원 히스토리가 쓰는 원본 사진 행(UserImage.id). 없으면 null
+// 재생성 작업이 같은 UserImage 를 쓰게 해서, 히스토리 하나를 지울 때 공유 중인 원본이 지워지지 않게 한다.
+export async function getUserImageIdByHistory(userId, historyId) {
+  const pool = await poolPromise;
+  const result = await pool
+    .request()
+    .input('userId', sql.VarChar(50), userId)
+    .input('historyId', sql.VarChar(50), historyId)
+    .query(`
+      SELECT sh.userImageId
+      FROM StyleHistory sh
+      JOIN UserImage ui ON ui.userId = sh.userId AND ui.id = sh.userImageId
+      WHERE sh.userId = @userId AND sh.id = @historyId
+    `);
+  return result.recordset[0]?.userImageId ?? null;
+}
+
 // ---------- 상태 전이 (워커에서 사용) ----------
 
 // 처리 시작. 'queued' 일 때만 전이한다.

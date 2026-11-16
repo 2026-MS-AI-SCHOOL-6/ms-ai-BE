@@ -66,8 +66,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  # TODO(큐잉): 작업 등록·상태 조회·결과 API(/api/jobs ...)는 아직 없음. src/server.js 의 TODO(큐잉) 참고.
-  #   구현할 때 여기에도 추가한다.
   /api/styles:
     get:
       summary: 헤어스타일 목록 조회
@@ -543,7 +541,8 @@ paths:
     delete:
       summary: 비회원 변환 결과 삭제
       description: |
-        비회원 작업의 jobId로 결과 사진과 원본 사진(Blob)을 삭제합니다. jobId를 아는 사람만 삭제할 수 있습니다.
+        비회원 작업의 jobId로 결과 사진(Blob)만 삭제합니다. jobId를 아는 사람만 삭제할 수 있습니다.
+        원본 사진은 같은 사진으로 재생성할 때 함께 쓰므로 지우지 않으며, 비회원 보관 기한이 지나면 자동으로 삭제됩니다.
         회원 작업이거나 없는 jobId면 404, 아직 대기 중이거나 처리 중인 작업이면 409를 반환합니다.
         이미 지운 작업을 다시 호출해도 204를 반환합니다.
       tags:
@@ -673,8 +672,26 @@ paths:
 
   /api/jobs:
     post:
-      summary: 사진 변환 작업 등록 (대기열에 넣기)
-      description: 사진을 대기열에 등록하고 바로 202와 jobId를 돌려줍니다. 합성은 워커가 대기열 순서대로 처리하며, 결과는 GET /api/jobs/{id} 로 확인합니다. 로그인 토큰은 선택이며, 토큰이 있으면 회원 작업으로 등록되어 완료 시 히스토리에 저장됩니다.
+      summary: 사진 변환 작업 등록 (대기열에 넣기) / 재생성
+      description: |
+        사진을 대기열에 등록하고 바로 202와 **새 jobId**를 돌려줍니다. 합성은 워커가 대기열 순서대로 처리하며,
+        결과는 GET /api/jobs/{id} 로 확인합니다. 로그인 토큰은 선택이며, 토큰이 있으면 회원 작업으로 등록되어 완료 시 히스토리에 저장됩니다.
+
+        **요청 방식은 두 가지입니다.**
+
+        | 구분 | Content-Type | 보내는 값 |
+        |---|---|---|
+        | 새 생성 | `multipart/form-data` | `image` + `styleId`, `lengthId`, `curlId`, `colorId` |
+        | 재생성 | `application/json` | `sourceJobId` + `styleId`, `lengthId`, `curlId`, `colorId` (사진 없음) |
+
+        **재생성**
+        - `sourceJobId`에는 지금 결과 화면의 jobId(완료된 작업)를 넣습니다. 다음 재생성에는 응답으로 받은 새 jobId를 넣으면 됩니다.
+        - 이전 작업의 원본 사진을 그대로 쓰므로 사진 업로드와 얼굴 검사를 하지 않습니다.
+        - 회원 작업은 같은 계정의 토큰으로만, 비회원 작업은 jobId를 아는 사람만 재생성할 수 있습니다.
+        - 같은 사진 + 같은 스타일/기장/컬/컬러로 몇 번째 생성인지(첫 생성 0, 재생성마다 +1)를 서버가 계산해 ML 에 넘깁니다.
+          조합을 바꾸면 그 조합은 0부터 다시 셉니다.
+        - 끝난 작업은 24시간 뒤 정리되므로, 그 뒤에는 404가 나며 사진을 다시 올려야 합니다.
+        - 대기열(상한, 순번, 예상 시간)은 새 생성과 똑같이 적용됩니다.
       tags:
         - Jobs
       security:
@@ -683,9 +700,33 @@ paths:
       requestBody:
         required: true
         content:
+          application/json:
+            schema:
+              type: object
+              description: 재생성 요청 (사진 없음)
+              required: [sourceJobId, styleId, lengthId, curlId, colorId]
+              properties:
+                sourceJobId:
+                  type: string
+                  format: uuid
+                  description: 다시 생성할 이전 작업의 jobId (status 가 done 이어야 함)
+                  example: 3f2b8c1e-9d4a-4c7e-8a61-5b0e2f9d7a10
+                styleId:
+                  type: string
+                  example: style_13
+                lengthId:
+                  type: string
+                  example: LONG
+                curlId:
+                  type: string
+                  example: S_CURL
+                colorId:
+                  type: string
+                  example: color_01
           multipart/form-data:
             schema:
               type: object
+              description: 새 생성 요청
               required: [image, styleId, lengthId, curlId, colorId]
               properties:
                 image:
@@ -742,6 +783,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '404':
+          description: (재생성) 이전 작업이 없거나(24시간 지나 정리됨 포함) 내 작업이 아님. 사진을 다시 올려야 합니다.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: 원본 작업을 찾을 수 없습니다. 사진을 다시 올려 주세요.
+        '409':
+          description: (재생성) 이전 작업이 아직 완료되지 않음 (queued / processing / failed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: 완료된 작업만 다시 생성할 수 있습니다.
         '413':
           description: 6MB 초과
           content:

@@ -10,13 +10,21 @@ import { saveUserImageToDB, saveStyleHistoryToDB } from './dbService.js';
 export async function processHairTransform(file, body, { inputImageUrl = null, saveResult = false } = {}) {
   try {
     // length / style / curl / color: ML 에 넘길 modelTag, *Id: 히스토리 저장용 ID
-    const { userId, length, style, curl, color, styleId, lengthId, curlId, colorId } = body;
+    // isRegen / regenIndex / userImageId: 재생성 정보 (jobController 가 options 에 넣어 둔 값)
+    const {
+      userId, length, style, curl, color, styleId, lengthId, curlId, colorId,
+      isRegen = false, regenIndex = 0, userImageId: sourceUserImageId = null,
+    } = body;
 
-    console.log('서비스 레이어: 요청 데이터 수신 완료:', { userId, length, style, curl, color });
+    console.log('서비스 레이어: 요청 데이터 수신 완료:', { userId, length, style, curl, color, isRegen, regenIndex });
 
     let userImageId = null;
 
-    if (userId) {
+    if (userId && sourceUserImageId) {
+      // 회원 재생성: 이전 히스토리의 원본 사진 행을 그대로 쓴다 (UserImage 를 새로 만들지 않음)
+      userImageId = sourceUserImageId;
+      console.log('재생성: 기존 UserImage 재사용:', userImageId);
+    } else if (userId) {
       // 전: const userImageUrl = await uploadUserImageToBlob(file);
       const userImageUrl = inputImageUrl || await uploadUserImageToBlob(file);
       console.log('원본 이미지 비공개 스토리지 업로드 완료:', userImageUrl);
@@ -36,8 +44,10 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
     }
 
     const mlBaseUrl = process.env.ML_URL || 'http://localhost:8000';
-    const mlServerUrl = `${mlBaseUrl}/v1/transform`;
-      
+    // 재생성은 ML 쪽 주소가 따로 있다 (TODO: ML 팀과 재생성 경로 확정)
+    const mlPath = isRegen ? '/v1/transform/retry' : '/v1/transform';
+    const mlServerUrl = `${mlBaseUrl}${mlPath}`;
+
     const formData = new FormData();
     formData.append('image', file.buffer, {
       filename: file.originalname || 'upload.jpg',
@@ -47,8 +57,10 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
     formData.append('style', style);
     formData.append('curl', curl);
     formData.append('color', color);
+    // 몇 번째 생성인지 (첫 생성 0, 재생성마다 1씩 증가). ML 이 시드를 정하는 데 쓴다
+    formData.append('retry', String(regenIndex));
 
-    console.log('ML 서버로 이미지 및 옵션 직접 전송');
+    console.log(`ML 서버로 이미지 및 옵션 직접 전송: ${mlPath} (retry=${regenIndex})`);
     
     const mlResponse = await axios.post(mlServerUrl, formData, {
       headers: {
