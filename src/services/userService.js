@@ -40,8 +40,12 @@ export async function deleteUserAccount(userId) {
     const files = await req().query(`
       SELECT imageUrl AS url FROM UserImage WHERE userId = @userId
       UNION SELECT resultImageUrl FROM StyleHistory WHERE userId = @userId
+      UNION SELECT referenceImageUrl FROM StyleHistory WHERE userId = @userId AND referenceImageUrl IS NOT NULL
       UNION SELECT inputImageUrl FROM InferenceJob WHERE userId = @userId
       UNION SELECT resultUrl FROM InferenceJob WHERE userId = @userId AND resultUrl IS NOT NULL
+      -- 아직 히스토리가 되지 않은 작업의 레퍼런스 사진 (options JSON 에 저장)
+      UNION SELECT JSON_VALUE(options, '$.referenceImageUrl') FROM InferenceJob
+        WHERE userId = @userId AND JSON_VALUE(options, '$.referenceImageUrl') IS NOT NULL
     `);
 
     const feedback = await req().query(`

@@ -34,11 +34,13 @@ export async function saveStyleHistoryToDB(styleHistoryData) {
       .input('curlId', sql.VarChar, styleHistoryData.curlId)
       .input('colorId', sql.VarChar, styleHistoryData.colorId)
       .input('resultImageUrl', sql.VarChar, styleHistoryData.resultImageUrl)
+      // 레퍼런스 합성일 때만 값이 있다 (원하는 머리 사진 주소). 그 외에는 NULL
+      .input('referenceImageUrl', sql.VarChar(500), styleHistoryData.referenceImageUrl ?? null)
       .input('status', sql.VarChar, styleHistoryData.status)
       .input('createdAt', sql.DateTime, new Date(styleHistoryData.createdAt))
       .query(`
-        INSERT INTO ${TABLES.STYLE_HISTORY} (Id, UserId, UserImageId, StyleId, LengthId, CurlId, ColorId, ResultImageUrl, Status, CreatedAt)
-        VALUES (@id, @userId, @userImageId, @styleId, @lengthId, @curlId, @colorId, @resultImageUrl, @status, @createdAt)
+        INSERT INTO ${TABLES.STYLE_HISTORY} (Id, UserId, UserImageId, StyleId, LengthId, CurlId, ColorId, ResultImageUrl, ReferenceImageUrl, Status, CreatedAt)
+        VALUES (@id, @userId, @userImageId, @styleId, @lengthId, @curlId, @colorId, @resultImageUrl, @referenceImageUrl, @status, @createdAt)
       `);
       
     console.log('StyleHistory 테이블 저장 완료!');

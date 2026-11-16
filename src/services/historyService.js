@@ -3,7 +3,7 @@ import { toResultReadUrl, toUserReadUrl, deleteBlobsByUrl } from './azureBlobSer
 
 // 목록/상세에서 공통으로 쓰는 SELECT 부분
 const SELECT_HISTORY = `
-  SELECT sh.id, sh.status, sh.createdAt, sh.resultImageUrl,
+  SELECT sh.id, sh.status, sh.createdAt, sh.resultImageUrl, sh.referenceImageUrl,
          ui.imageUrl AS originalImageUrl,
          hs.id AS styleId, hs.name AS styleName,
          hl.id AS lengthId, hl.name AS lengthName,
@@ -26,6 +26,7 @@ function toItem(row) {
     createdAt: row.createdAt,
     resultImageUrl: row.resultImageUrl,
     originalImageUrl: row.originalImageUrl,
+    referenceImageUrl: row.referenceImageUrl ?? null, // 레퍼런스 합성일 때만 값이 있다
     style: { id: row.styleId, name: row.styleName },
     length: { id: row.lengthId, name: row.lengthName },
     curl: { id: row.curlId, name: row.curlName },
@@ -33,17 +34,18 @@ function toItem(row) {
   };
 }
 
-// 결과/원본 이미지 URL을 모두 SAS URL로 교체 (실패해도 목록 전체가 깨지지 않게 방어)
+// 결과/원본/레퍼런스 이미지 URL을 모두 SAS URL로 교체 (실패해도 목록 전체가 깨지지 않게 방어)
 async function withSasUrls(item) {
   try {
-    const [resultImageUrl, originalImageUrl] = await Promise.all([
+    const [resultImageUrl, originalImageUrl, referenceImageUrl] = await Promise.all([
       toResultReadUrl(item.resultImageUrl, SAS_MINUTES),
       toUserReadUrl(item.originalImageUrl, SAS_MINUTES),
+      toUserReadUrl(item.referenceImageUrl, SAS_MINUTES), // 원본과 같은 컨테이너, 없으면 null
     ]);
-    return { ...item, resultImageUrl, originalImageUrl };
+    return { ...item, resultImageUrl, originalImageUrl, referenceImageUrl };
   } catch (error) {
     console.error('SAS URL 생성 실패:', { id: item.id, message: error.message });
-    return { ...item, resultImageUrl: null, originalImageUrl: null };
+    return { ...item, resultImageUrl: null, originalImageUrl: null, referenceImageUrl: null };
   }
 }
 
@@ -102,7 +104,8 @@ export async function getHistoryById(userId, historyId) {
 //   - Feedback: 이 히스토리에 달린 피드백 (DB 에 연쇄 삭제가 있든 없든 직접 지운다)
 //   - UserImage: 이 히스토리의 원본 사진 행 (다른 히스토리가 같은 원본을 쓰고 있으면 남긴다)
 //   - InferenceJob: 같은 사진을 가리키는 끝난 작업 행 (지운 사진 주소가 남지 않게)
-//   - Blob: 결과 사진, 그리고 UserImage 행을 지웠다면 원본 사진
+//   - Blob: 결과 사진, 그리고 UserImage 행을 지웠다면 원본 사진,
+//           레퍼런스 사진은 같은 사진을 쓰는 다른 히스토리(재생성)가 없을 때만
 // DB 는 한 트랜잭션으로 지우고, 커밋이 끝난 뒤에 Blob 을 지운다.
 // (Blob 을 먼저 지웠다가 DB 가 실패하면 사진 없는 히스토리가 남기 때문)
 export async function deleteHistory(userId, historyId) {
@@ -112,7 +115,7 @@ export async function deleteHistory(userId, historyId) {
       .input('id', sql.VarChar(50), historyId);
 
     const found = await req().query(`
-      SELECT sh.resultImageUrl, sh.userImageId, ui.imageUrl
+      SELECT sh.resultImageUrl, sh.referenceImageUrl, sh.userImageId, ui.imageUrl
       FROM StyleHistory sh WITH (UPDLOCK, HOLDLOCK)
       LEFT JOIN UserImage ui ON ui.userId = sh.userId AND ui.id = sh.userImageId
       WHERE sh.userId = @userId AND sh.id = @id
@@ -137,6 +140,18 @@ export async function deleteHistory(userId, historyId) {
       if (removed.rowsAffected[0] > 0) originalImageUrl = row.imageUrl;
     }
 
+    // 레퍼런스 사진: 재생성 히스토리들이 같은 주소를 함께 쓰므로, 남은 히스토리가 없을 때만 지운다
+    let referenceImageUrl = null;
+    if (row.referenceImageUrl) {
+      const shared = await req()
+        .input('referenceImageUrl', sql.VarChar(500), row.referenceImageUrl)
+        .query(`
+          SELECT TOP 1 1 AS n FROM StyleHistory
+          WHERE userId = @userId AND referenceImageUrl = @referenceImageUrl
+        `);
+      if (!shared.recordset.length) referenceImageUrl = row.referenceImageUrl;
+    }
+
     await req()
       .input('resultUrl', sql.VarChar(500), row.resultImageUrl)
       .input('inputUrl', sql.VarChar(500), originalImageUrl)
@@ -146,7 +161,7 @@ export async function deleteHistory(userId, historyId) {
           AND (resultUrl = @resultUrl OR inputImageUrl = @inputUrl)
       `);
 
-    return [row.resultImageUrl, originalImageUrl];
+    return [row.resultImageUrl, originalImageUrl, referenceImageUrl];
   });
 
   if (!files) return false;

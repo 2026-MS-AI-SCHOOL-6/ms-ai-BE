@@ -211,7 +211,7 @@ paths:
         사용 가능한 기장 목록을 sortOrder 순으로 돌려줍니다.
         `id` 는 GET /api/styles 의 `category`, GET /api/styles/{id}/options 의 `lengthId`,
         합성 요청(POST /api/jobs)의 `lengthId` 에 그대로 쓰면 됩니다.
-        `STRAIGHT`("현재 스타일 유지")는 염색 전용 항목입니다. 기장 카드 목록에서는 빼고 "현재 스타일 유지" 카드로 보여 주세요.
+        `KEEP_CURRENT`("현재 스타일 유지")는 염색·레퍼런스 합성 전용 항목입니다. 기장 카드 목록에서는 빼고 "현재 스타일 유지" 카드로 보여 주세요.
       tags:
         - Catalog
       responses:
@@ -678,12 +678,26 @@ paths:
         사진을 대기열에 등록하고 바로 202와 **새 jobId**를 돌려줍니다. 합성은 워커가 대기열 순서대로 처리하며,
         결과는 GET /api/jobs/{id} 로 확인합니다. 로그인 토큰은 선택이며, 토큰이 있으면 회원 작업으로 등록되어 완료 시 히스토리에 저장됩니다.
 
-        **요청 방식은 두 가지입니다.**
+        **합성 종류별 요청**
 
-        | 구분 | Content-Type | 보내는 값 |
+        | 종류 | 구분 | Content-Type | 보내는 값 |
+        |---|---|---|---|
+        | 일반 합성 | 새 생성 | `multipart/form-data` | `image` + `styleId`, `lengthId`, `curlId`, `colorId` |
+        | 일반 합성 | 재생성 | `application/json` | `sourceJobId` + `styleId`, `lengthId`, `curlId`, `colorId` |
+        | 염색 | 새 생성 | `multipart/form-data` | `image` + `colorId` (스타일/기장/컬은 보내지 않음) |
+        | 염색 | 재생성 | `application/json` | `sourceJobId` + `colorId` |
+        | 레퍼런스 합성 | 새 생성 | `multipart/form-data` | `image` + `referenceImage` + `colorId` (스타일/기장/컬은 보내지 않음) |
+        | 레퍼런스 합성 | 재생성 | `application/json` | `sourceJobId` + `colorId` |
+
+        재생성은 모두 사진을 보내지 않습니다 (이전 작업의 사진을 그대로 씀).
+
+        **서버가 ML 에 보내는 값** (참고)
+
+        | 종류 | ML 주소 (재생성) | 보내는 값 |
         |---|---|---|
-        | 새 생성 | `multipart/form-data` | `image` + `styleId`, `lengthId`, `curlId`, `colorId` |
-        | 재생성 | `application/json` | `sourceJobId` + `styleId`, `lengthId`, `curlId`, `colorId` (사진 없음) |
+        | 일반 합성 | `/v1/transform` (`/v1/transform/retry`) | `image`, `color`, `style`, `length`, `curl`, `retry` |
+        | 염색 | `/v1/dye` (`/v1/dye/retry`) | `image`, `color`, `retry` |
+        | 레퍼런스 합성 | `/v1/reference` (`/v1/reference/retry`) | `image`, `reference`, `color`, `retry` |
 
         **재생성**
         - `sourceJobId`에는 지금 결과 화면의 jobId(완료된 작업)를 넣습니다. 다음 재생성에는 응답으로 받은 새 jobId를 넣으면 됩니다.
@@ -696,9 +710,24 @@ paths:
         
         **염색 (현재 스타일 유지)**
         - 머리 모양은 그대로 두고 컬러만 바꿉니다. 선택 화면 기장 단계의 "현재 스타일 유지"를 고른 경우입니다.
-        - `styleId`, `lengthId`, `curlId`를 모두 `STRAIGHT`로 보내고, `colorId`에 고른 컬러를 넣습니다.
-        - 서버는 `styleId`가 `STRAIGHT`면 ML 염색 API(`/v1/dye`, 재생성은 `/v1/dye/retry`)로 보냅니다.
-        - 새 생성, 재생성, 대기열, 결과 조회, 히스토리 저장은 일반 합성과 같습니다.
+        - 사진(`image`)과 `colorId` 두 개만 보냅니다. `styleId`, `lengthId`, `curlId`를 **하나도 보내지 않으면** 염색으로 처리하며,
+          서버가 "현재 스타일 유지" 조합(`style_00`, `KEEP_CURRENT`, `STRAIGHT`)으로 채워 저장합니다.
+          (일부만 보내면 400. 예전처럼 이 조합 4개를 직접 보내도 염색으로 동작합니다)
+        - 서버는 ML 염색 API(`/v1/dye`)로 보냅니다. ML 에는 사진과 컬러만 보내고 스타일/기장/컬은 보내지 않습니다.
+        - 재생성은 `sourceJobId` + `colorId`만 JSON 으로 보내면 `/v1/dye/retry`로 보냅니다.
+          같은 사진 + 같은 컬러면 재생성 번호가 1, 2, 3… 으로 이어지고, 컬러를 바꾸면 0부터 다시 셉니다.
+        - 대기열, 결과 조회, 히스토리 저장은 일반 합성과 같습니다. 회원 히스토리에는 style/length/curl 이
+          "현재 스타일 유지" 항목으로 저장되며 `referenceImageUrl`은 null 입니다.
+
+        **레퍼런스 합성 (원하는 머리 사진으로 바꾸기)**
+        - 원본 사진(`image`)과 원하는 머리 모양이 담긴 사진(`referenceImage`)을 함께 보냅니다.
+        - `image`, `referenceImage`, `colorId` 세 개만 보냅니다. 스타일/기장/컬은 서버가 "현재 스타일 유지" 조합
+          (`style_00`, `KEEP_CURRENT`, `STRAIGHT`)으로 채워 저장합니다. 보내더라도 무시합니다.
+        - 레퍼런스 사진도 원본과 같은 얼굴 검사를 거칩니다. 실패하면 422 응답의 `field`가 `referenceImage`입니다.
+        - 서버는 `referenceImage`가 있으면 ML 레퍼런스 API(`/v1/reference`, 재생성은 `/v1/reference/retry`)로 보냅니다.
+        - 재생성은 `sourceJobId` + `colorId`만 보내면 이전 작업의 원본·레퍼런스 사진을 그대로 씁니다 (다시 올릴 필요 없음).
+        - 회원이면 레퍼런스 사진도 히스토리에 저장되며, 히스토리 응답의 `referenceImageUrl`로 볼 수 있습니다.
+          비회원의 레퍼런스 사진은 원본처럼 보관 기한이 지나면 자동으로 삭제됩니다.
       tags:
         - Jobs
       security:
@@ -710,8 +739,10 @@ paths:
           application/json:
             schema:
               type: object
-              description: 재생성 요청 (사진 없음)
-              required: [sourceJobId, styleId, lengthId, curlId, colorId]
+              description: |
+                재생성 요청 (사진 없음).
+                염색·레퍼런스 합성의 재생성이면 sourceJobId + colorId 만 보내면 됩니다 (styleId/lengthId/curlId 불필요).
+              required: [sourceJobId, colorId]
               properties:
                 sourceJobId:
                   type: string
@@ -720,12 +751,15 @@ paths:
                   example: 3f2b8c1e-9d4a-4c7e-8a61-5b0e2f9d7a10
                 styleId:
                   type: string
+                  description: 일반 합성의 재생성에서 필수 (염색·레퍼런스는 불필요)
                   example: style_13
                 lengthId:
                   type: string
+                  description: 일반 합성의 재생성에서 필수 (염색·레퍼런스는 불필요)
                   example: LONG
                 curlId:
                   type: string
+                  description: 일반 합성의 재생성에서 필수 (염색·레퍼런스는 불필요)
                   example: S_CURL
                 colorId:
                   type: string
@@ -733,24 +767,34 @@ paths:
           multipart/form-data:
             schema:
               type: object
-              description: 새 생성 요청
-              required: [image, styleId, lengthId, curlId, colorId]
+              description: |
+                새 생성 요청.
+                염색이면 image + colorId, 레퍼런스 합성이면 image + referenceImage + colorId 만 보내면 됩니다 (styleId/lengthId/curlId 불필요).
+              required: [image, colorId]
               properties:
                 image:
                   type: string
                   format: binary
                   description: 사진 파일 (JPG)
+                referenceImage:
+                  type: string
+                  format: binary
+                  description: |
+                    (선택) 레퍼런스 합성일 때만. 원하는 머리 모양이 담긴 사진 파일.
+                    원본과 같은 얼굴 검사를 거치며, 보내면 스타일/기장/컬은 서버가 정합니다.
                 styleId:
                   type: string
-                  description: 선택한 헤어스타일 ID. 염색(현재 스타일 유지)이면 STRAIGHT (lengthId, curlId 도 STRAIGHT)
+                  description: |
+                    선택한 헤어스타일 ID. 일반 합성에서 필수.
+                    염색·레퍼런스 합성은 보내지 않습니다 (lengthId, curlId 도 마찬가지).
                   example: style_13
                 lengthId:
                   type: string
-                  description: 선택한 기장 ID
+                  description: 선택한 기장 ID. 일반 합성에서 필수
                   example: LONG
                 curlId:
                   type: string
-                  description: 선택한 컬 ID (GET /api/styles/{id}/options?lengthId= 에 있는 값)
+                  description: 선택한 컬 ID (GET /api/styles/{id}/options?lengthId= 에 있는 값). 일반 합성에서 필수
                   example: S_CURL
                 colorId:
                   type: string
@@ -779,7 +823,9 @@ paths:
                     description: 예상 대기 시간(초)
                     example: 90
         '400':
-          description: 필수 값 누락, 선택할 수 없는 스타일/기장/컬/컬러 조합, 이미지가 아니거나 읽을 수 없는 사진
+          description: |
+            필수 값 누락(colorId), styleId/lengthId/curlId 를 일부만 보냄(모두 보내거나 모두 빼야 함),
+            선택할 수 없는 스타일/기장/컬/컬러 조합, 이미지가 아니거나 읽을 수 없는 사진
           content:
             application/json:
               schema:
@@ -819,7 +865,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '422':
-          description: 얼굴 검사 실패 (얼굴 없음, 여러 명, 모자 착용, 얼굴이 가장자리에 붙음). code 와 error 로 사유를 알려준다.
+          description: |
+            얼굴 검사 실패 (얼굴 없음, 여러 명, 모자 착용, 얼굴이 가장자리에 붙음). code 와 error 로 사유를 알려준다.
+            `field` 로 어느 사진이 실패했는지 알려준다 (`image` = 원본, `referenceImage` = 레퍼런스 사진).
           content:
             application/json:
               schema:
@@ -938,6 +986,11 @@ components:
           type: string
           nullable: true
           example: https://<storage>.blob.core.windows.net/user-images/orig.jpg
+        referenceImageUrl:
+          type: string
+          nullable: true
+          description: 레퍼런스 합성일 때 사용한 원하는 머리 사진 (읽기 전용 임시 주소). 그 외에는 null
+          example: https://<storage>.blob.core.windows.net/user-images/reference/ref.jpg
         style:
           type: object
           properties:
