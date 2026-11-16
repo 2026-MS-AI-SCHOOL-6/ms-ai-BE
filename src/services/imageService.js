@@ -36,7 +36,7 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
     }
 
     const mlBaseUrl = process.env.ML_URL || 'http://localhost:8000';
-    const mlServerUrl = `${mlBaseUrl}/v1/infer`;
+    const mlServerUrl = `${mlBaseUrl}/v1/transform`;
       
     const formData = new FormData();
     formData.append('image', file.buffer, {
