@@ -90,7 +90,30 @@ export async function uploadUserImageToBlob(file, { guest = false } = {}) {
 
     return blockBlobClient.url;
   } catch (error) {
-    throw wrapError('원본 Blob 업로드 실패', error, context);
+    throw wrapError('원본 Blob 업로드 실패', error, { container: userContainerClient.containerName, blobName });
+  }
+}
+
+// 레퍼런스 합성의 "원하는 머리 사진". user-images 컨테이너의 reference/ 폴더에 둔다.
+//   회원:   reference/...        (히스토리에 남고, 히스토리 삭제·탈퇴 때 지운다)
+//   비회원: guest/reference/...  (guest/ 수명 주기 규칙으로 자동 삭제)
+export async function uploadReferenceImageToBlob(file, { guest = false } = {}) {
+  const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+  const blobName = `${guest ? 'guest/' : ''}reference/ref-${uniqueSuffix}.${getSafeExt(file?.mimetype, 'jpg')}`;
+
+  try {
+    if (!file?.buffer?.length) throw new Error('업로드할 레퍼런스 사진 데이터가 비어 있습니다.');
+
+    await ensureContainer(userContainerClient);
+
+    const blockBlobClient = userContainerClient.getBlockBlobClient(blobName);
+    await blockBlobClient.uploadData(file.buffer, {
+      blobHTTPHeaders: { blobContentType: file.mimetype },
+    });
+
+    return blockBlobClient.url;
+  } catch (error) {
+    throw wrapError('레퍼런스 Blob 업로드 실패', error, { container: userContainerClient.containerName, blobName });
   }
 }
 
@@ -110,7 +133,7 @@ export async function uploadResultImageToBlob(imageBuffer, mimeType = 'image/png
 
     return blockBlobClient.url;
   } catch (error) {
-    throw wrapError('결과 Blob 업로드 실패', error, context);
+    throw wrapError('결과 Blob 업로드 실패', error, { container: resultContainerClient.containerName, blobName });
   }
 }
 

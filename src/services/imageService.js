@@ -4,19 +4,24 @@ import sizeOf from 'image-size';
 import { uploadUserImageToBlob, uploadResultImageToBlob } from './azureBlobService.js';
 import { saveUserImageToDB, saveStyleHistoryToDB } from './dbService.js';
 
+import { KEEP_STYLE } from '../config/selection.js';
+
 // "현재 스타일 유지"(염색만) 조합의 styleId. DB HairStyle 의 id 와 같아야 한다
-const DYE_STYLE_ID = 'STRAIGHT';
+const DYE_STYLE_ID = KEEP_STYLE.styleId;
 
 // options: 서버 코드만 넘긴다 (req.body 에서 받으면 안 됨)
 //   inputImageUrl: 큐잉에서 이미 올려 둔 원본 주소 (있으면 다시 올리지 않음)
 //   saveResult: 비회원도 결과를 Blob 에 저장 (큐잉은 결과를 주소로 내려주기 때문)
-export async function processHairTransform(file, body, { inputImageUrl = null, saveResult = false } = {}) {
+//   referenceFile: 레퍼런스 합성일 때 원하는 머리 사진 ({ buffer, mimetype, originalname }). 없으면 null
+export async function processHairTransform(file, body, { inputImageUrl = null, saveResult = false, referenceFile = null } = {}) {
   try {
     // length / style / curl / color: ML 에 넘길 modelTag, *Id: 히스토리 저장용 ID
     // isRegen / regenIndex / userImageId: 재생성 정보 (jobController 가 options 에 넣어 둔 값)
+    // referenceImageUrl: 레퍼런스 합성일 때 레퍼런스 사진 주소 (회원 히스토리에 저장)
     const {
       userId, length, style, curl, color, styleId, lengthId, curlId, colorId,
       isRegen = false, regenIndex = 0, userImageId: sourceUserImageId = null,
+      referenceImageUrl = null,
     } = body;
 
     console.log('서비스 레이어: 요청 데이터 수신 완료:', { userId, length, style, curl, color, isRegen, regenIndex });
@@ -48,12 +53,14 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
 
     const mlBaseUrl = process.env.ML_URL || 'http://localhost:8000';
 
-    // 염색(현재 스타일 유지): 머리 모양은 그대로 두고 색만 바꾸는 /v1/dye 로 보낸다
-    const isDye = styleId === DYE_STYLE_ID;
+    // 어떤 합성인지에 따라 ML 주소와 보내는 값이 달라진다
+    //   reference: 레퍼런스 사진의 머리 모양으로 바꾼다 → /v1/reference  (image + reference + color)
+    //   dye      : 머리 모양은 그대로 두고 색만 바꾼다 → /v1/dye        (image + color)
+    //   transform: 고른 스타일·기장·컬로 바꾼다       → /v1/transform  (image + color + style/length/curl)
+    // 레퍼런스도 styleId 는 style_00 으로 오므로, 레퍼런스 사진 유무를 먼저 본다
+    const mode = referenceFile ? 'reference' : (styleId === DYE_STYLE_ID ? 'dye' : 'transform');
     // 재생성은 ML 쪽 주소가 따로 있다 (/retry, 씨앗 = 42 + retry)
-    const mlPath = isDye
-      ? (isRegen ? '/v1/dye/retry' : '/v1/dye')
-      : (isRegen ? '/v1/transform/retry' : '/v1/transform');
+    const mlPath = `/v1/${mode}${isRegen ? '/retry' : ''}`;
     const mlServerUrl = `${mlBaseUrl}${mlPath}`;
 
     const formData = new FormData();
@@ -61,9 +68,15 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
       filename: file.originalname || 'upload.jpg',
       contentType: file.mimetype,
     });
+    if (mode === 'reference') {
+      formData.append('reference', referenceFile.buffer, {
+        filename: referenceFile.originalname || 'reference.jpg',
+        contentType: referenceFile.mimetype,
+      });
+    }
     formData.append('color', color);
-    // 염색은 사진과 컬러만 쓴다. 합성일 때만 스타일·기장·컬을 보낸다
-    if (!isDye) {
+    // 스타일·기장·컬은 일반 합성일 때만 보낸다 (염색·레퍼런스는 선택이 필요 없음)
+    if (mode === 'transform') {
       formData.append('length', length);
       formData.append('style', style);
       formData.append('curl', curl);
@@ -71,7 +84,7 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
     // 몇 번째 생성인지 (첫 생성 0, 재생성마다 1씩 증가). ML 이 시드를 정하는 데 쓴다
     formData.append('retry', String(regenIndex));
 
-    console.log(`ML 서버로 이미지 및 옵션 직접 전송: ${mlPath} (retry=${regenIndex}, dye=${isDye})`);
+    console.log(`ML 서버로 이미지 및 옵션 직접 전송: ${mlPath} (retry=${regenIndex}, mode=${mode})`);
     
     const mlResponse = await axios.post(mlServerUrl, formData, {
       headers: {
@@ -112,6 +125,7 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
         curlId,
         colorId,
         resultImageUrl: resultImageUrl,
+        referenceImageUrl,
         status: 'completed',
         createdAt: new Date().toISOString(),
       };

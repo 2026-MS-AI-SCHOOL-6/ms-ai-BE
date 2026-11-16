@@ -39,11 +39,14 @@ export async function getJob(id) {
 // 다음 재생성 번호 = 같은 원본 사진 + 같은 스타일/기장/컬/컬러 작업 중 가장 큰 regenIndex + 1 (없으면 0)
 // COUNT 를 쓰지 않는 이유: 오래된 작업 행이 정리(jobCleanup)되면 개수가 줄어 예전 번호(= 같은 시드)가 다시 나온다.
 // 재생성할 때 가리킨 이전 작업 행은 남아 있으므로 MAX 는 줄지 않는다. 상태와 상관없이 모두 본다.
-export async function nextRegenIndex({ inputImageUrl, styleId, lengthId, curlId, colorId }) {
+// 레퍼런스 합성은 레퍼런스 사진까지 같아야 같은 묶음이다 (재생성은 이전 레퍼런스 사진 주소를 그대로 쓴다).
+// 염색과 레퍼런스는 둘 다 style_00 이라 이걸로 나뉜다.
+export async function nextRegenIndex({ inputImageUrl, referenceImageUrl = null, styleId, lengthId, curlId, colorId }) {
   const pool = await poolPromise;
   const result = await pool
     .request()
     .input('inputImageUrl', sql.VarChar(500), inputImageUrl)
+    .input('referenceImageUrl', sql.NVarChar(500), referenceImageUrl ?? '')
     .input('styleId', sql.VarChar(50), styleId)
     .input('lengthId', sql.VarChar(50), lengthId)
     .input('curlId', sql.VarChar(50), curlId)
@@ -55,6 +58,7 @@ export async function nextRegenIndex({ inputImageUrl, styleId, lengthId, curlId,
       WHERE inputImageUrl = @inputImageUrl
         AND styleId = @styleId AND lengthId = @lengthId
         AND curlId = @curlId AND colorId = @colorId
+        AND ISNULL(JSON_VALUE(options, '$.referenceImageUrl'), '') = @referenceImageUrl
     `);
   const maxIdx = result.recordset[0].maxIdx;
   return maxIdx === null || maxIdx === undefined ? 0 : maxIdx + 1;

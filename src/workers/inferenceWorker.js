@@ -2,7 +2,7 @@
 // API 서버와 같은 프로세스에서 돌며, server.js 가 RUN_WORKER=true 일 때만 startWorker() 를 부른다.
 import { createJobReceiver, closeQueue } from '../services/queueService.js';
 import { getJob, markProcessing, markDone, markFailed } from '../services/jobService.js';
-import { downloadImageFromBlob } from '../services/azureBlobService.js';
+import { downloadImageFromBlob, deleteImageFromBlob } from '../services/azureBlobService.js';
 import { processHairTransform } from '../services/imageService.js';
 
 const CONCURRENCY = Number(process.env.WORKER_CONCURRENCY) || 1; // ML 이 동시에 처리 가능한 건수와 맞출 것
@@ -22,25 +22,46 @@ function parseOptions(raw) {
 
 // 사진을 내려받아 기존 변환 함수(processHairTransform)에 넘긴다.
 // userId 가 없으면(비회원) 함수가 결과만 guest/ 에 저장하고 히스토리는 저장하지 않는다.
-async function runJob(job) {
-  const ext = job.inputImageUrl.split('?')[0].split('.').pop().toLowerCase();
-  const buffer = await downloadImageFromBlob(job.inputImageUrl);
+// Blob 에서 사진을 내려받아 processHairTransform 이 받는 파일 모양으로 만든다
+async function downloadAsFile(url, name) {
+  const ext = url.split('?')[0].split('.').pop().toLowerCase();
+  const buffer = await downloadImageFromBlob(url);
+  return { buffer, mimetype: MIME_BY_EXT[ext] || 'image/jpeg', originalname: `${name}.${ext}` };
+}
 
-  const result = await processHairTransform(
-    { buffer, mimetype: MIME_BY_EXT[ext] || 'image/jpeg', originalname: `input.${ext}` },
-    {
-      ...parseOptions(job.options), // style / length / curl / color 의 modelTag
-      userId: job.userId,
-      styleId: job.styleId,
-      lengthId: job.lengthId,
-      curlId: job.curlId,
-      colorId: job.colorId,
-    },
-    // 원본은 이미 올려 뒀으니 다시 올리지 않고, 비회원도 결과 사진은 guest/ 에 저장한다
-    { inputImageUrl: job.inputImageUrl, saveResult: true },
-  );
-  if (!result?.resultImageUrl) throw new Error('결과 사진 주소를 받지 못했습니다.');
-  return result;
+async function runJob(job) {
+  // style / length / curl / color 의 modelTag, regenIndex, isRegen, (레퍼런스 합성이면) referenceImageUrl
+  const options = parseOptions(job.options);
+
+  try {
+    const file = await downloadAsFile(job.inputImageUrl, 'input');
+    const referenceFile = options.referenceImageUrl
+      ? await downloadAsFile(options.referenceImageUrl, 'reference')
+      : null;
+
+    const result = await processHairTransform(
+      file,
+      {
+        ...options,
+        userId: job.userId,
+        styleId: job.styleId,
+        lengthId: job.lengthId,
+        curlId: job.curlId,
+        colorId: job.colorId,
+      },
+      // 원본은 이미 올려 뒀으니 다시 올리지 않고, 비회원도 결과 사진은 guest/ 에 저장한다
+      { inputImageUrl: job.inputImageUrl, saveResult: true, referenceFile },
+    );
+    if (!result?.resultImageUrl) throw new Error('결과 사진 주소를 받지 못했습니다.');
+    return result;
+  } catch (err) {
+    // 실패하면 히스토리가 생기지 않아 레퍼런스 사진을 가리키는 곳이 없어진다.
+    // 이 작업에서 새로 올린 사진만 지운다 (재생성은 이전 작업·히스토리의 사진을 함께 쓰므로 지우면 안 됨)
+    if (options.referenceImageUrl && options.referenceUploaded) {
+      await deleteImageFromBlob(options.referenceImageUrl);
+    }
+    throw err;
+  }
 }
 
 async function handleMessage(message) {
