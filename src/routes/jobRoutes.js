@@ -16,8 +16,14 @@ function optionalAuth(req, res, next) {
   return verifyToken(req, res, next);
 }
 
-// POST /api/jobs -> 사진 읽기 -> 얼굴 검사(줄 서기 전) -> 대기열에 등록 (회원/비회원)
-router.post('/', optionalAuth, upload.single('image'), validateFaceMiddleware, create);
+// 재생성(sourceJobId)은 이미 검사를 통과한 이전 작업의 사진을 쓰므로 얼굴 검사를 건너뛴다
+function faceCheckUnlessRegen(req, res, next) {
+  if (req.body?.sourceJobId) return next();
+  return validateFaceMiddleware(req, res, next);
+}
+
+// POST /api/jobs -> 사진 읽기 -> 얼굴 검사(줄 서기 전, 재생성은 생략) -> 대기열에 등록 (회원/비회원)
+router.post('/', optionalAuth, upload.single('image'), faceCheckUnlessRegen, create);
 
 // GET /api/jobs/:id -> 작업 상태 조회 (?download=1 이면 결과 주소가 바로 저장되는 형태)
 router.get('/:id', optionalAuth, status);
