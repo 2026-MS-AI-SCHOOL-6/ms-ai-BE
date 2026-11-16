@@ -11,7 +11,8 @@ export async function getHairStyles(req, res) {
       data: styles
     });
   } catch (error) {
-    return res.status(500).json({ success: false, error: error.message });
+    console.error('헤어스타일 목록 조회 오류:', error.message);
+    return res.status(500).json({ success: false, error: '헤어스타일 목록을 불러오지 못했습니다.' });
   }
 }
 
@@ -24,7 +25,8 @@ export async function getHairColors(req, res) {
       data: colors
     });
   } catch (error) {
-    return res.status(500).json({ success: false, error: error.message });
+    console.error('헤어컬러 목록 조회 오류:', error.message);
+    return res.status(500).json({ success: false, error: '헤어컬러 목록을 불러오지 못했습니다.' });
   }
 }
 
