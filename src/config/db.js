@@ -10,7 +10,7 @@ const sqlConfig = {
     password: process.env.AZURE_SQL_PASSWORD,
     options: {
         encrypt: true, // Azure SQL은 암호화 연결(SSL)이 필수입니다.
-        trustServerCertificate: true, // 개발 환경에 따라 true로 설정할 수도 있습니다.
+        trustServerCertificate: false, // 연결할 DB 서버가 진짜 Azure SQL인지 확인한다
     },
     pool: {
         max: 10,
