@@ -4,6 +4,9 @@ import sizeOf from 'image-size';
 import { uploadUserImageToBlob, uploadResultImageToBlob } from './azureBlobService.js';
 import { saveUserImageToDB, saveStyleHistoryToDB } from './dbService.js';
 
+// "현재 스타일 유지"(염색만) 조합의 styleId. DB HairStyle 의 id 와 같아야 한다
+const DYE_STYLE_ID = 'STRAIGHT';
+
 // options: 서버 코드만 넘긴다 (req.body 에서 받으면 안 됨)
 //   inputImageUrl: 큐잉에서 이미 올려 둔 원본 주소 (있으면 다시 올리지 않음)
 //   saveResult: 비회원도 결과를 Blob 에 저장 (큐잉은 결과를 주소로 내려주기 때문)
@@ -44,8 +47,13 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
     }
 
     const mlBaseUrl = process.env.ML_URL || 'http://localhost:8000';
-    // 재생성은 ML 쪽 주소가 따로 있다 (TODO: ML 팀과 재생성 경로 확정)
-    const mlPath = isRegen ? '/v1/transform/retry' : '/v1/transform';
+
+    // 염색(현재 스타일 유지): 머리 모양은 그대로 두고 색만 바꾸는 /v1/dye 로 보낸다
+    const isDye = styleId === DYE_STYLE_ID;
+    // 재생성은 ML 쪽 주소가 따로 있다 (/retry, 씨앗 = 42 + retry)
+    const mlPath = isDye
+      ? (isRegen ? '/v1/dye/retry' : '/v1/dye')
+      : (isRegen ? '/v1/transform/retry' : '/v1/transform');
     const mlServerUrl = `${mlBaseUrl}${mlPath}`;
 
     const formData = new FormData();
@@ -53,14 +61,17 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
       filename: file.originalname || 'upload.jpg',
       contentType: file.mimetype,
     });
-    formData.append('length', length);
-    formData.append('style', style);
-    formData.append('curl', curl);
     formData.append('color', color);
+    // 염색은 사진과 컬러만 쓴다. 합성일 때만 스타일·기장·컬을 보낸다
+    if (!isDye) {
+      formData.append('length', length);
+      formData.append('style', style);
+      formData.append('curl', curl);
+    }
     // 몇 번째 생성인지 (첫 생성 0, 재생성마다 1씩 증가). ML 이 시드를 정하는 데 쓴다
     formData.append('retry', String(regenIndex));
 
-    console.log(`ML 서버로 이미지 및 옵션 직접 전송: ${mlPath} (retry=${regenIndex})`);
+    console.log(`ML 서버로 이미지 및 옵션 직접 전송: ${mlPath} (retry=${regenIndex}, dye=${isDye})`);
     
     const mlResponse = await axios.post(mlServerUrl, formData, {
       headers: {

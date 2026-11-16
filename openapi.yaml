@@ -211,6 +211,7 @@ paths:
         사용 가능한 기장 목록을 sortOrder 순으로 돌려줍니다.
         `id` 는 GET /api/styles 의 `category`, GET /api/styles/{id}/options 의 `lengthId`,
         합성 요청(POST /api/jobs)의 `lengthId` 에 그대로 쓰면 됩니다.
+        `STRAIGHT`("현재 스타일 유지")는 염색 전용 항목입니다. 기장 카드 목록에서는 빼고 "현재 스타일 유지" 카드로 보여 주세요.
       tags:
         - Catalog
       responses:
@@ -692,6 +693,12 @@ paths:
           조합을 바꾸면 그 조합은 0부터 다시 셉니다.
         - 끝난 작업은 24시간 뒤 정리되므로, 그 뒤에는 404가 나며 사진을 다시 올려야 합니다.
         - 대기열(상한, 순번, 예상 시간)은 새 생성과 똑같이 적용됩니다.
+        
+        **염색 (현재 스타일 유지)**
+        - 머리 모양은 그대로 두고 컬러만 바꿉니다. 선택 화면 기장 단계의 "현재 스타일 유지"를 고른 경우입니다.
+        - `styleId`, `lengthId`, `curlId`를 모두 `STRAIGHT`로 보내고, `colorId`에 고른 컬러를 넣습니다.
+        - 서버는 `styleId`가 `STRAIGHT`면 ML 염색 API(`/v1/dye`, 재생성은 `/v1/dye/retry`)로 보냅니다.
+        - 새 생성, 재생성, 대기열, 결과 조회, 히스토리 저장은 일반 합성과 같습니다.
       tags:
         - Jobs
       security:
@@ -735,7 +742,7 @@ paths:
                   description: 사진 파일 (JPG)
                 styleId:
                   type: string
-                  description: 선택한 헤어스타일 ID
+                  description: 선택한 헤어스타일 ID. 염색(현재 스타일 유지)이면 STRAIGHT (lengthId, curlId 도 STRAIGHT)
                   example: style_13
                 lengthId:
                   type: string
