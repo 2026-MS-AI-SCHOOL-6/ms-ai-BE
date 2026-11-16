@@ -93,7 +93,7 @@ export async function markProcessing(id) {
     .input('id', sql.VarChar(50), id)
     .query(`
       UPDATE InferenceJob
-      SET status = 'processing', startedAt = SYSUTCDATETIME(), attempts = attempts + 1
+      SET status = 'processing', startedAt = SYSUTCDATETIME()
       OUTPUT inserted.*
       WHERE id = @id AND status = 'queued'
     `);
