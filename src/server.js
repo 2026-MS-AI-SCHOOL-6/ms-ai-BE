@@ -6,7 +6,6 @@ import swaggerUi from 'swagger-ui-express';
 import YAML from 'yaml';
 
 import catalogRoutes from './routes/catalogRoutes.js';
-import imageRoutes from './routes/imageRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import historyRoutes from './routes/historyRoutes.js';
 import jobRoutes from './routes/jobRoutes.js';
@@ -75,7 +74,6 @@ app.post('/api/upload', upload.single('image'), async (req, res) => {
 // 라우트의 오류만 받는다. 아래 오류 처리기보다 뒤에 있으면 이 라우터의 오류가 HTML 500으로 나가서 위로 옮겼다.
 app.use(express.json()); 
 app.use('/api', catalogRoutes);
-app.use('/api/hairport', imageRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/history', historyRoutes);
 app.use('/api/jobs', jobRoutes);
