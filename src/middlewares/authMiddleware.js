@@ -30,17 +30,3 @@ export default async function verifyToken(req, res, next) {
     return res.status(401).json({ error: '유효하지 않거나 만료된 토큰입니다.' });
   }
 }
-
-// 로그인 선택: 비회원도 통과, 유효한 토큰이 있으면 req.firebaseUser를 채운다.
-export async function optionalAuth(req, res, next) {
-  const token = extractToken(req);
-  if (token) {
-    try {
-      req.firebaseUser = await getAuth().verifyIdToken(token);
-    } catch (err) {
-      // 잘못된 토큰이나 설정 문제는 비회원으로 취급
-      console.error('optionalAuth 토큰 검증 실패:', err.code || '', err.message);
-    }
-  }
-  next();
-}
