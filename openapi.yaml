@@ -948,7 +948,7 @@ components:
           description: 스타일 종류 (cut / perm). 기장 필터와는 상관없습니다.
         previewImage:
           type: string
-          example: "https://11aip1team065502509619.blob.core.windows.net/hairstyle-images/layered.png"
+          example: "https://<storage>.blob.core.windows.net/hairstyle-images/layered.png"
         isAvailable:
           type: boolean
           example: true
