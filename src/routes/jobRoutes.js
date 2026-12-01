@@ -47,7 +47,7 @@ router.post(
   create,
 );
 
-// GET /api/jobs/:id -> 작업 상태 조회 (?download=1 이면 결과 주소가 바로 저장되는 형태)
+// GET /api/jobs/:id -> 작업 상태 조회
 router.get('/:id', optionalAuth, status);
 
 export default router;

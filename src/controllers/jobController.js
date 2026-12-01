@@ -185,8 +185,8 @@ export async function status(req, res) {
     if (job.status === 'queued') {
       Object.assign(body, await getQueueInfo(job));
     } else if (job.status === 'done') {
-      // 조회할 때마다 새 임시 주소를 만든다 (?download=1 이면 열지 않고 바로 저장되는 주소)
-      body.resultImageUrl = await toResultReadUrl(job.resultUrl, 10, { download: req.query.download === '1' });
+      // 조회할 때마다 새 임시 주소를 만든다 (10분 동안 유효)
+      body.resultImageUrl = await toResultReadUrl(job.resultUrl, 10);
       // 회원이면 이 작업으로 만들어진 히스토리 id (피드백·삭제에 사용), 비회원이면 null
       body.historyId = job.historyId ?? null;
     } else if (job.status === 'failed') {
