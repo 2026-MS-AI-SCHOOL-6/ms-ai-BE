@@ -115,7 +115,7 @@ const server = app.listen(PORT, () => {
   }
 });
 
-// docker rm -f / 재배포 때 오는 종료 신호를 받으면 워커를 먼저 멈추고 서버를 닫는다.
+// 종료 신호를 받으면 워커를 먼저 멈추고 서버를 닫는다.
 async function shutdown() {
   stopCleanup();
   await stopWorker().catch((e) => console.error('워커 종료 오류:', e.message));
