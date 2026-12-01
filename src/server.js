@@ -43,6 +43,7 @@ app.get('/api/health', async (_req, res) => {
 });
 
 // 사진 업로드: 받은 사진을 그대로 ML에 넘기고, ML이 돌려준 사진을 그대로 응답한다
+// (FE → BE → ML 연결 확인용, 실제 합성은 /api/jobs)
 app.post('/api/upload', upload.single('image'), async (req, res) => {
   if (!req.file?.mimetype.startsWith('image/')) {
     return res.status(400).json({ error: 'image 필드에 이미지 파일이 필요합니다.' });
@@ -78,17 +79,6 @@ app.use('/api/auth', authRoutes);
 app.use('/api/history', historyRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api', feedbackRoutes);
-
-// TODO(큐잉): 아직 구현하지 않음. 동시 접속 100명 목표에 맞춰 나중에 추가한다. -> 기존 주석 남겨둠
-//   추론 서버가 1대라 요청을 대기열에 넣고 한 건씩 처리하며, FE 로딩 화면에 순번과 예상 대기 시간을 보여준다.
-//   구현하면 위의 /api/upload(바로 처리해서 바로 응답)를 아래 방식으로 바꾼다.
-//   - POST /api/jobs                사진을 대기열에 등록 → 202 { jobId, position, etaSeconds }, 가득 차면 503
-//   - GET  /api/jobs/:jobId         상태 조회 → { status: queued|processing|done|failed, position, etaSeconds }
-//                                   (FE 로딩 화면이 1~2초마다 호출)
-//   - GET  /api/jobs/:jobId/result  완료된 결과 사진
-//   - 워커: 대기열에서 한 건씩 꺼내 ML /v1/infer 호출. 원본 사진은 처리 직후, 결과는 보관 시간이 지나면 지운다
-//   - 대기열 저장소: 처음엔 BE 메모리. 재시작해도 남아야 하거나 BE를 여러 대로 늘리면 Azure 큐로 옮긴다
-//   - 구현할 때 openapi.yaml 과 FE 로딩 화면도 같이 고친다
 
 // 업로드 용량 초과 등의 오류를 JSON으로 돌려준다 (Express는 인자가 4개인 함수를 오류 처리기로 인식)
 app.use((err, _req, res, _next) => {
