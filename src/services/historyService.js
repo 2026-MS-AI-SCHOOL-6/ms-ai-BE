@@ -49,10 +49,10 @@ async function withSasUrls(item) {
   }
 }
 
-// 내 히스토리 목록 (최신순). includeFailed=false면 completed만 반환
-export async function listHistory(userId, { page, limit, includeFailed }) {
+// 내 히스토리 목록 (최신순). 합성에 성공한 건(completed)만 반환
+export async function listHistory(userId, { page, limit }) {
   const pool = await poolPromise;
-  const statusFilter = includeFailed ? '' : "AND sh.status = 'completed'";
+  const statusFilter = "AND sh.status = 'completed'";
 
   const countResult = await pool
     .request()
