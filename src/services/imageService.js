@@ -33,7 +33,6 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
       userImageId = sourceUserImageId;
       console.log('재생성: 기존 UserImage 재사용:', userImageId);
     } else if (userId) {
-      // 전: const userImageUrl = await uploadUserImageToBlob(file);
       const userImageUrl = inputImageUrl || await uploadUserImageToBlob(file);
       console.log('원본 이미지 비공개 스토리지 업로드 완료:', userImageUrl);
 
