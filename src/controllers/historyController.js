@@ -9,15 +9,14 @@ function toPositiveInt(value, fallback) {
   return Number.isInteger(n) && n > 0 ? n : fallback;
 }
 
-// GET /api/history?page=1&limit=20&status=all
+// GET /api/history?page=1&limit=20
 export async function list(req, res) {
   try {
     const userId = req.firebaseUser.uid; // 토큰에서 꺼낸 값만 사용
     const page = toPositiveInt(req.query.page, 1);
     const limit = Math.min(toPositiveInt(req.query.limit, DEFAULT_LIMIT), MAX_LIMIT);
-    const includeFailed = req.query.status === 'all';
 
-    const data = await listHistory(userId, { page, limit, includeFailed });
+    const data = await listHistory(userId, { page, limit });
     return res.json(data);
   } catch (err) {
     console.error('히스토리 목록 조회 오류:', err);

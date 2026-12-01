@@ -101,11 +101,6 @@ try {
   process.exit(1);
 }
 
-// 기존 서버 시작 코드
-// app.listen(PORT, () => {
-//   console.log(`BE http://localhost:${PORT}  Swagger: /docs  ML: ${ML_URL}`);
-// });
-
 const server = app.listen(PORT, () => {
   console.log(`BE http://localhost:${PORT}  Swagger: /docs  ML: ${ML_URL}`);
   // 큐잉: 배포 서버(와 내 로컬 테스트)에서만 워커를 돌린다. 값이 없으면 API 만 동작한다.
