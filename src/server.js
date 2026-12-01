@@ -1,4 +1,4 @@
-// ms-ai-BE 스텁: FE에서 받은 사진을 메모리에만 두고 추론 서버(ML)로 넘긴 뒤, 결과를 그대로 돌려준다.
+// ms-ai-BE 진입점: Express 앱에 API 라우터를 연결하고, DB 연결 후 서버를 시작한다.
 import { readFileSync } from 'node:fs';
 import express from 'express';
 import multer from 'multer';
@@ -10,7 +10,7 @@ import authRoutes from './routes/authRoutes.js';
 import historyRoutes from './routes/historyRoutes.js';
 import jobRoutes from './routes/jobRoutes.js';
 import feedbackRoutes from './routes/feedbackRoutes.js';
-// (수정 이유) DB 연결 결과를 받아서, 연결된 뒤에 서버를 열기 위해 가져온다 (맨 아래 참고)
+// (수정 이유) DB 연결 결과를 받아서, 연결된 뒤에 서버를 열기 위해 가져온다 (아래 참고)
 import { poolPromise } from './config/db.js';
 // 큐잉: 같은 프로세스에서 도는 워커(대기열 처리)와 작업 정리. RUN_WORKER=true 일 때만 시작한다.
 import { startWorker, stopWorker } from './workers/inferenceWorker.js';
@@ -73,7 +73,7 @@ app.post('/api/upload', upload.single('image'), async (req, res) => {
 // 라우터 연결 (예: /api 주소 아래로 장착)
 // (수정 이유) 원래 맨 아래에 있던 두 줄. Express는 등록된 순서대로 요청을 처리하고, 오류 처리기는 자기보다 위에 있는
 // 라우트의 오류만 받는다. 아래 오류 처리기보다 뒤에 있으면 이 라우터의 오류가 HTML 500으로 나가서 위로 옮겼다.
-app.use(express.json()); 
+app.use(express.json());
 app.use('/api', catalogRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/history', historyRoutes);
@@ -115,7 +115,7 @@ const server = app.listen(PORT, () => {
   }
 });
 
-// docker rm -f / 재배포 때 오는 종료 신호를 받으면 워커를 먼저 멈추고 서버를 닫는다.
+// 종료 신호를 받으면 워커를 먼저 멈추고 서버를 닫는다.
 async function shutdown() {
   stopCleanup();
   await stopWorker().catch((e) => console.error('워커 종료 오류:', e.message));

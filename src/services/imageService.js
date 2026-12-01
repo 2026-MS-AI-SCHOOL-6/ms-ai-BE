@@ -146,7 +146,7 @@ export async function processHairTransform(file, body, { inputImageUrl = null, s
       width: dimensions.width,
       height: dimensions.height,
       type: dimensions.type,
-      resultImageUrl, // 회원이면 Blob URL, 비회원이면 null
+      resultImageUrl, // 결과 사진 Blob 주소 (회원: result-images/, 비회원: result-images/guest/)
     };
 
   } catch (error) {
