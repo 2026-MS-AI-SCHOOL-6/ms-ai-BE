@@ -20,8 +20,6 @@ function parseOptions(raw) {
   }
 }
 
-// 사진을 내려받아 기존 변환 함수(processHairTransform)에 넘긴다.
-// userId 가 없으면(비회원) 함수가 결과만 guest/ 에 저장하고 히스토리는 저장하지 않는다.
 // Blob 에서 사진을 내려받아 processHairTransform 이 받는 파일 모양으로 만든다
 async function downloadAsFile(url, name) {
   const ext = url.split('?')[0].split('.').pop().toLowerCase();
@@ -29,6 +27,8 @@ async function downloadAsFile(url, name) {
   return { buffer, mimetype: MIME_BY_EXT[ext] || 'image/jpeg', originalname: `${name}.${ext}` };
 }
 
+// 사진을 내려받아 기존 변환 함수(processHairTransform)에 넘긴다.
+// userId 가 없으면(비회원) 함수가 결과만 guest/ 에 저장하고 히스토리는 저장하지 않는다.
 async function runJob(job) {
   // style / length / curl / color 의 modelTag, regenIndex, isRegen, (레퍼런스 합성이면) referenceImageUrl
   const options = parseOptions(job.options);
